@@ -26,7 +26,8 @@ import {
   setStoredJournalId,
 } from '../../services/session'
 import PaperList from './PaperList'
-import { addPaper } from '../../services/paper.ts'
+import { addPaper, withdrawPaper } from '../../services/paper.ts'
+import { assignReviewer } from '../../services/reviewer.ts'
 
 const ISSUES_PER_PAGE = 10
 const MAX_RATING = 5
@@ -386,7 +387,11 @@ export default function EditorDashboardPage() {
         confirmLabel="Withdraw"
         danger
         onClose={close}
-        onConfirm={close}
+        onConfirm={ async ( ) => {
+          await withdrawPaper( selectedPaper.paperId )
+          close()
+          reload()
+        }}
       >
         Withdraw paper {paperLabel}?
       </ConfirmModal>
@@ -408,6 +413,11 @@ export default function EditorDashboardPage() {
           { name: 'deadline', label: 'Deadline', type: 'date' },
         ]}
         onClose={close}
+        onSubmit={ async ({ reviewerEmail, deadline }) => {
+            await assignReviewer( selectedPaper.paperId, reviewerEmail, deadline)
+            close()
+            reload()
+        }}
       />
       <ConfirmModal
         open={popup === 'unassign'}
