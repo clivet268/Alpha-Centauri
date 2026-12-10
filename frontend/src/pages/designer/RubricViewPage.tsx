@@ -1,6 +1,10 @@
+import { Alert } from '@mantine/core'
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
+import Badge from '../../components/Badge'
 import LogoutButton from '../../components/LogoutButton'
+import Page from '../../components/Page'
+import PageHeader from '../../components/PageHeader'
 import RubricTable from '../../components/RubricTable'
 import ScoreSummary from '../../components/ScoreSummary'
 import { ApiError } from '../../services/api'
@@ -8,6 +12,8 @@ import { viewRubric, type Rubric } from '../../services/rubrics'
 import { tableQuestions } from './tableQuestions'
 
 const MAX_RATING = 5
+
+const BACK = { label: 'Back to Rubrics', to: '/designer/rubric' }
 
 type Load =
   | { status: 'loading' }
@@ -22,7 +28,6 @@ function errorMessage(err: unknown): string {
 }
 
 export default function RubricViewPage() {
-  const navigate = useNavigate()
   const { rubricId = '' } = useParams()
   const [result, setResult] = useState<{ rubricId: string; load: Load }>()
   const load: Load =
@@ -49,55 +54,57 @@ export default function RubricViewPage() {
     }
   }, [rubricId])
 
-  const backButton = (
-    <button type="button" onClick={() => navigate('/designer/rubric')}>
-      Back to Rubrics
-    </button>
-  )
-
-  if (load.status === 'loading') {
-    return <p className="rubric-editor-status">Loading rubric...</p>
-  }
-  if (load.status === 'error') {
+  if (load.status !== 'loaded') {
     return (
-      <div className="page">
-        <div className="control-bar">
-          {backButton}
-          <LogoutButton role="designer" />
-        </div>
-        <p className="rubric-editor-status" role="alert">
-          {load.message}
-        </p>
-      </div>
+      <Page width="wide">
+        <PageHeader
+          back={BACK}
+          title={load.status === 'loading' ? 'Loading rubric...' : 'Rubric'}
+          right={<LogoutButton role="designer" />}
+        />
+        {load.status === 'error' && (
+          <Alert color="red" role="alert">
+            {load.message}
+          </Alert>
+        )}
+      </Page>
     )
   }
 
   const { rubric } = load
 
   return (
-    <div className="page">
-      <div className="control-bar">
-        {backButton}
-        <div className="spacer title-input">{rubric.name}</div>
-        <LogoutButton role="designer" />
-      </div>
+    <Page width="wide">
+      <PageHeader
+        back={BACK}
+        title={rubric.name}
+        badge={<Badge value={rubric.state} />}
+        meta={
+          <>
+            {rubric.publishDate
+              ? `Published ${rubric.publishDate}`
+              : 'Not published yet'}
+          </>
+        }
+        right={<LogoutButton role="designer" />}
+      />
 
-      <div className="readonly-note">
-        Read-only view. State: {rubric.state} &middot; Publish date:{' '}
-        {rubric.publishDate}
-      </div>
+      <Alert color="yellow" mb="sm">
+        Read-only view. This is how reviewers and editors see the rubric.
+      </Alert>
       <RubricTable
         mode="view"
         questions={tableQuestions(rubric)}
         viewUrl={rubric.rubricId}
+        summary={
+          <ScoreSummary
+            label="Maximum Possible Score"
+            max={MAX_RATING * rubric.questions.length}
+            low={rubric.lowThreshold}
+            high={rubric.highThreshold}
+          />
+        }
       />
-      <ScoreSummary
-        label="Maximum Possible Score"
-        value={MAX_RATING * rubric.questions.length}
-        legend={`High >= ${rubric.highThreshold ?? 'Not set'}   Low < ${
-          rubric.lowThreshold ?? 'Not set'
-        }   (in between = moderate)`}
-      />
-    </div>
+    </Page>
   )
 }

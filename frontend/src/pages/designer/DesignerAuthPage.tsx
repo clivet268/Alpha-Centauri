@@ -27,7 +27,7 @@ export default function DesignerAuthPage() {
 
   return (
     <RegisterLoginPage
-      title="Rubric Designer Auth"
+      roleLabel="Rubric Designer"
       registerFields={[EMAIL_FIELD, PASSWORD_FIELD]}
       onRegister={onRegister}
       onLogin={onLogin}

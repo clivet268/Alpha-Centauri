@@ -1,7 +1,11 @@
+import { Alert, Button, Group, TextInput } from '@mantine/core'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import LogoutButton from '../../components/LogoutButton'
+import Page from '../../components/Page'
+import PageHeader from '../../components/PageHeader'
 import RubricTable from '../../components/RubricTable'
+import Toolbar from '../../components/Toolbar'
 import { createRubric } from '../../services/rubrics'
 
 export default function NewRubricPage() {
@@ -24,34 +28,47 @@ export default function NewRubricPage() {
   }
 
   return (
-    <div className="page">
-      <form className="control-bar" onSubmit={submit}>
-        <button type="button" onClick={() => navigate('/designer/rubric')}>
-          Back to Rubrics
-        </button>
-        <input
-          className="title-input spacer"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="Enter Rubric Name"
+    <Page width="wide">
+      <PageHeader
+        back={{ label: 'Back to Rubrics', to: '/designer/rubric' }}
+        title="New rubric"
+        right={<LogoutButton role="designer" />}
+      />
+
+      <Toolbar onSubmit={submit}>
+        <TextInput
+          flex={1}
           aria-label="Rubric name"
+          value={name}
+          onChange={(event) => setName(event.currentTarget.value)}
+          placeholder="Rubric name, e.g. Preclinical Animal Studies"
           maxLength={200}
           required
           autoFocus
         />
-        <button type="submit" disabled={busy || !name.trim()}>
-          {busy ? 'Creating...' : 'Create Rubric'}
-        </button>
-        <LogoutButton role="designer" />
-      </form>
+        <Group gap="xs">
+          <Button
+            variant="default"
+            onClick={() => navigate('/designer/rubric')}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" loading={busy} disabled={!name.trim()}>
+            Create Rubric
+          </Button>
+        </Group>
+      </Toolbar>
 
       {error && (
-        <div className="error-text" role="alert">
+        <Alert color="red" role="alert" mb="sm">
           {error}
-        </div>
+        </Alert>
       )}
 
+      <Alert color="yellow" mb="sm">
+        Preview. Add questions to each section after the rubric is created.
+      </Alert>
       <RubricTable mode="view" questions={[]} viewUrl="" />
-    </div>
+    </Page>
   )
 }

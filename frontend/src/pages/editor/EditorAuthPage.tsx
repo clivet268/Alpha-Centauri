@@ -29,7 +29,7 @@ export default function EditorAuthPage() {
 
   return (
     <RegisterLoginPage
-      title="Journal Editor Auth"
+      roleLabel="Journal Editor"
       onRegister={onRegister}
       onLogin={onLogin}
     />
