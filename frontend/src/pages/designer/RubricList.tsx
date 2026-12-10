@@ -24,7 +24,7 @@ import {
   type RubricStateFilter as StateFilter,
 } from '../../services/rubrics.ts'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 
 const STATE_FILTERS: StateFilter[] = [
   'Published',
