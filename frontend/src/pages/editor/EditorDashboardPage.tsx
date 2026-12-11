@@ -40,7 +40,7 @@ import {
   getStoredJournalId,
   setStoredJournalId,
 } from '../../services/session'
-import { addPaper, withdrawPaper } from '../../services/paper.ts'
+import { addPaper, closePaper, withdrawPaper } from '../../services/paper.ts'
 import { assignReviewer, withdrawReviewer } from '../../services/reviewer.ts'
 import RubricUrlModal from './RubricUrlModal'
 
@@ -504,17 +504,7 @@ export default function EditorDashboardPage() {
         confirmLabel="Close Paper"
         onClose={close}
         onConfirm={ async ( ) => {
-          const completedCount = selectedPaper.assignments.filter(
-            (assignment) => assignment.status === 'Completed'
-          ).length;
-
-          if(completedCount === 1){
-            for (const assignment of selectedPaper.assignments) {
-              await withdrawReviewer(assignment.assignmentId)
-            }
-          }
-
-          await withdrawPaper(selectedPaper.paperId)
+          await closePaper(selectedPaper.paperId)
           close()
           reload()
         }}

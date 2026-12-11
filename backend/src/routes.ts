@@ -22,6 +22,7 @@ export const routes = {
   'DELETE /issue/delete': 'issue/delete',
   'POST /paper/add': 'paper/add',
   'DELETE /paper/withdraw': 'paper/withdraw',
+  'POST /paper/close': 'paper/close',
   'POST /reviewer/assign': 'reviewer/assign',
   'DELETE /reviewer/withdraw': 'reviewer/withdraw',
   'POST /reviewer/url': 'reviewer/url',

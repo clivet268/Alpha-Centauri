@@ -18,13 +18,14 @@ export const handler = handle(async (event): Promise<WithdrawPaperResponse> => {
     `UPDATE paper SET withdrawn_at = now()
      WHERE paper_id = $1
        AND withdrawn_at IS NULL
+       AND closed_at IS NULL
        AND NOT EXISTS (SELECT 1 FROM assignment WHERE paper_id = $1)
      RETURNING paper_id, withdrawn_at`,
     [paperId],
   )
   if (rows[0]) return { paperId: rows[0].paper_id, withdrawnAt: rows[0].withdrawn_at }
 
-  const paper = await query('SELECT 1 FROM paper WHERE paper_id = $1 AND withdrawn_at IS NULL', [paperId])
+  const paper = await query('SELECT 1 FROM paper WHERE paper_id = $1 AND withdrawn_at IS NULL AND closed_at IS NULL', [paperId])
   if (!paper.rows[0]) throw notFound('Paper not found.')
 
   throw conflict('REVIEWERS_ASSIGNED', 'Paper has reviewers assigned.')

@@ -171,7 +171,7 @@ export const handler = handle(async (event): Promise<DashboardResponse> => {
                     ), '[]'::json)
                   ) ORDER BY p.title, p.paper_id)
                 FROM paper p
-                WHERE p.issue_id = i.issue_id AND p.withdrawn_at IS NULL
+                WHERE p.issue_id = i.issue_id AND p.withdrawn_at IS NULL AND p.closed_at IS NULL
               ), '[]'::json) AS papers
        FROM page i
        ORDER BY i.volume DESC, i.number DESC`,

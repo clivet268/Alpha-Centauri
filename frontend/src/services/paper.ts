@@ -16,3 +16,11 @@ export const withdrawPaper = (
 )=> api.delete<CreatePaperResponse>('/paper/withdraw', {
   data: { paperId }
 })
+
+export interface ClosePaperResponse {
+  paperId: string
+  closedAt: string
+}
+
+export const closePaper = (paperId: string) =>
+  api.post<ClosePaperResponse>('/paper/close', { paperId })
