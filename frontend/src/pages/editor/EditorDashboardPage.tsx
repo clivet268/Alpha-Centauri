@@ -158,10 +158,10 @@ export default function EditorDashboardPage() {
   const shownPage = Math.floor(page.offset / page.limit) + 1
 
   const issueLabel: string = selectedIssue
-    ? `${selectedIssue.issueId} (Vol ${selectedIssue.volume}, No ${selectedIssue.number})`
+    ? `Vol ${selectedIssue.volume}, No ${selectedIssue.number}`
     : '(no issue selected)'
   const paperLabel = selectedPaper
-    ? `${selectedPaper.paperId} (${selectedPaper.title})`
+    ? `“${selectedPaper.title}”`
     : '(no paper selected)'
 
   return (
@@ -231,12 +231,7 @@ export default function EditorDashboardPage() {
               columns={[
                 {
                   header: 'Issue',
-                  render: (i) => (
-                    <>
-                      Vol {i.volume}, No {i.number}
-                      <SubId>{i.issueId}</SubId>
-                    </>
-                  ),
+                  render: (i) => `Vol ${i.volume}, No ${i.number}`,
                 },
                 { header: 'Papers', render: (i) => i.papers.length },
               ]}
@@ -300,12 +295,7 @@ export default function EditorDashboardPage() {
               columns={[
                 {
                   header: 'Paper',
-                  render: (p) => (
-                    <>
-                      {p.title}
-                      <SubId>{p.paperId}</SubId>
-                    </>
-                  ),
+                  render: (p) => p.title,
                 },
                 {
                   header: 'Reviewers',
@@ -374,12 +364,7 @@ export default function EditorDashboardPage() {
               columns={[
                 {
                   header: 'Reviewer',
-                  render: (a) => (
-                    <>
-                      {a.reviewerEmail}
-                      <SubId>{a.assignmentId}</SubId>
-                    </>
-                  ),
+                  render: (a) => a.reviewerEmail,
                 },
                 { header: 'Deadline', render: (a) => a.deadline },
                 { header: 'Status', render: (a) => <Badge value={a.status} /> },
@@ -480,7 +465,7 @@ export default function EditorDashboardPage() {
       </ConfirmModal>
       <FormModal
         open={popup === 'addPaper'}
-        title={`Add Paper to Issue ${selectedIssue?.issueId ?? ''}`}
+        title={`Add Paper to ${selectedIssue ? issueLabel : 'Issue'}`}
         fields={[
           { name: 'paperTitle', label: 'Title' },
           { name: 'paperDoi', label: 'URL' },
@@ -532,7 +517,7 @@ export default function EditorDashboardPage() {
       </ConfirmModal>
       <FormModal
         open={popup === 'assign'}
-        title={`Assign Reviewer to Paper ${selectedPaper?.paperId ?? ''}`}
+        title={selectedPaper ? `Assign Reviewer to ${paperLabel}` : 'Assign Reviewer'}
         submitLabel="Assign"
         fields={[
           { name: 'reviewerEmail', label: 'Reviewer Email', type: 'email' },
@@ -558,12 +543,12 @@ export default function EditorDashboardPage() {
         }}
       >
         {selectedAssignment
-          ? `Unassign ${selectedAssignment.reviewerEmail} (${selectedAssignment.assignmentId}) from paper ${selectedPaper?.paperId}?`
+          ? `Unassign ${selectedAssignment.reviewerEmail} from paper ${paperLabel}?`
           : 'No reviewer selected.'}
       </ConfirmModal>
       <Modal
         open={popup === 'url'}
-        title="RubricURL for assignment as_e1d3 (rev1@uni.edu)"
+        title={`RubricURL for ${selectedAssignment?.reviewerEmail ?? 'reviewer'}`}
         onClose={close}
       >
         <Text mb="sm">Send both to the reviewer. The PIN is shown once.</Text>
@@ -585,14 +570,6 @@ export default function EditorDashboardPage() {
         </Group>
       </Modal>
     </Page>
-  )
-}
-
-function SubId({ children }: { children: ReactNode }) {
-  return (
-    <Text size="xs" c="dimmed" ff="monospace" fw={400}>
-      {children}
-    </Text>
   )
 }
 
