@@ -16,3 +16,11 @@ export const withdrawReviewer = (
 )=> api.delete<CreateReviewerResponse>(`/reviewer/withdraw`, {
   data: { assignmentId }
 })
+
+export interface GenerateReviewUrlResponse {
+  url: string
+  pin: string
+}
+
+export const generateReviewUrl = (assignmentId: string) =>
+  api.post<GenerateReviewUrlResponse>('/reviewer/url', { assignmentId })
