@@ -23,6 +23,7 @@ export const routes = {
   'POST /paper/add': 'paper/add',
   'DELETE /paper/withdraw': 'paper/withdraw',
   'POST /reviewer/assign': 'reviewer/assign',
+  'DELETE /reviewer/withdraw': 'reviewer/withdraw',
 } as const
 
 export type RouteKey = keyof typeof routes

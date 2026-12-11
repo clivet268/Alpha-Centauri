@@ -10,3 +10,9 @@ export const assignReviewer = (
   deadline: string,
 ) =>
   api.post<CreateReviewerResponse>('/reviewer/assign', { paperId, reviewerEmail, deadline });
+
+export const withdrawReviewer = (
+  assignmentId: string,
+)=> api.delete<CreateReviewerResponse>(`/reviewer/withdraw`, {
+  data: { assignmentId }
+})

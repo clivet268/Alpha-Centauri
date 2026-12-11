@@ -41,9 +41,8 @@ import {
   getStoredJournalId,
   setStoredJournalId,
 } from '../../services/session'
-import PaperList from './PaperList'
 import { addPaper, withdrawPaper } from '../../services/paper.ts'
-import { assignReviewer } from '../../services/reviewer.ts'
+import { assignReviewer, withdrawReviewer } from '../../services/reviewer.ts'
 
 const ISSUES_PER_PAGE = 10
 const BACK = { label: 'Back to Home', to: '/' }
@@ -78,7 +77,6 @@ export default function EditorDashboardPage() {
 
   const [result, setResult] = useState<Result>()
   const [issuePage, setIssuePage] = useState(1)
-  const [selectedRubricId, setSelectedRubricId] = useState<string>()
   const [selectedIssueId, setSelectedIssueId] = useState<string>()
   const [selectedPaperId, setSelectedPaperId] = useState<string>()
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>()
@@ -467,10 +465,15 @@ export default function EditorDashboardPage() {
         confirmLabel="Delete"
         danger
         onClose={close}
-        onConfirm={async () => {
-          await deleteIssue(selectedIssue.issueId)
-          close()
-          reload()
+        onConfirm={async ( ) => {
+          try {
+            await deleteIssue(selectedIssue.issueId)
+            close()
+            reload()
+          } catch (e) {
+
+
+          }
         }}
       >
         Delete issue {issueLabel}?
@@ -483,12 +486,8 @@ export default function EditorDashboardPage() {
           { name: 'paperDoi', label: 'URL' },
         ]}
         onClose={close}
-        onSubmit={async ({ paperTitle, paperDoi }) => {
-          await addPaper(
-            selectedIssue.issueId,
-            String(paperTitle),
-            String(paperDoi),
-          )
+        onSubmit ={async ({ paperTitle, paperDoi }) => {
+          await addPaper(selectedIssue.issueId, String(paperTitle), String(paperDoi))
           close()
           reload()
         }}
@@ -512,7 +511,22 @@ export default function EditorDashboardPage() {
         title="Close Paper"
         confirmLabel="Close Paper"
         onClose={close}
-        onConfirm={close}
+        onConfirm={ async ( ) => {
+          let x = selectedPaper.assignments.length
+          const completedCount = selectedPaper.assignments.filter(
+            (assignment) => assignment.status === 'Completed'
+          ).length;
+
+          if(completedCount === 1){
+            for (const assignment of selectedPaper.assignments) {
+              await withdrawReviewer(assignment.assignmentId)
+            }
+          }
+
+          await withdrawPaper(selectedPaper.paperId)
+          close()
+          reload()
+        }}
       >
         Close paper {paperLabel}? Reviewers can no longer update answers.
       </ConfirmModal>
@@ -526,9 +540,9 @@ export default function EditorDashboardPage() {
         ]}
         onClose={close}
         onSubmit={ async ({ reviewerEmail, deadline }) => {
-            await assignReviewer( selectedPaper.paperId, reviewerEmail, deadline)
-            close()
-            reload()
+          await assignReviewer( selectedPaper.paperId, reviewerEmail, deadline)
+          close()
+          reload()
         }}
       />
       <ConfirmModal
@@ -537,7 +551,11 @@ export default function EditorDashboardPage() {
         confirmLabel="Unassign"
         danger
         onClose={close}
-        onConfirm={close}
+        onConfirm={async ( ) => {
+          await withdrawReviewer( selectedAssignment.assignmentId )
+          close()
+          reload()
+        }}
       >
         {selectedAssignment
           ? `Unassign ${selectedAssignment.reviewerEmail} (${selectedAssignment.assignmentId}) from paper ${selectedPaper?.paperId}?`
