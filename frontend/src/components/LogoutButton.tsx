@@ -1,3 +1,4 @@
+import { Button } from '@mantine/core'
 import { useNavigate } from 'react-router'
 import {
   clearStoredDesignerId,
@@ -19,8 +20,8 @@ export default function LogoutButton({ role }: LogoutButtonProps) {
   }
 
   return (
-    <button type="button" onClick={logout}>
+    <Button variant="default" onClick={logout}>
       Log Out
-    </button>
+    </Button>
   )
 }

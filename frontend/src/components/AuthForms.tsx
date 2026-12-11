@@ -1,8 +1,8 @@
+import { Alert, Button, PasswordInput, Stack, TextInput } from '@mantine/core'
 import type { FormEvent } from 'react'
 import type { AuthField } from './authFields'
 
 interface AuthCardProps {
-  heading: string
   fields: AuthField[]
   submitLabel: string
   onSubmit?: (values: Record<string, string>) => void
@@ -11,7 +11,6 @@ interface AuthCardProps {
 }
 
 export function AuthCard({
-  heading,
   fields,
   submitLabel,
   onSubmit,
@@ -28,29 +27,37 @@ export function AuthCard({
   }
 
   return (
-    <form className="auth-card" onSubmit={handleSubmit}>
-      <div>{heading}</div>
-      {fields.map((f) => (
-        <input
-          key={f.name}
-          name={f.name}
-          type={f.type ?? 'text'}
-          inputMode={f.inputMode}
-          placeholder={f.placeholder}
-          aria-label={f.placeholder}
-          required
-        />
-      ))}
-      {error && (
-        <div className="error-text" role="alert">
-          {error}
-        </div>
-      )}
-      <div className="actions">
-        <button type="submit" disabled={busy}>
-          {busy ? 'Please wait...' : submitLabel}
-        </button>
-      </div>
+    <form onSubmit={handleSubmit}>
+      <Stack gap="sm">
+        {fields.map((f) =>
+          f.type === 'password' ? (
+            <PasswordInput
+              key={f.name}
+              name={f.name}
+              label={f.label}
+              required
+            />
+          ) : (
+            <TextInput
+              key={f.name}
+              name={f.name}
+              label={f.label}
+              type={f.type ?? 'text'}
+              inputMode={f.inputMode}
+              placeholder={f.placeholder}
+              required
+            />
+          ),
+        )}
+        {error && (
+          <Alert color="red" role="alert">
+            {error}
+          </Alert>
+        )}
+        <Button type="submit" fullWidth size="md" loading={busy}>
+          {submitLabel}
+        </Button>
+      </Stack>
     </form>
   )
 }

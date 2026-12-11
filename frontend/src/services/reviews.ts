@@ -86,4 +86,10 @@ export function toTableQuestions(questions: Question[]): TableQuestion[] {
 }
 
 export const toTableAnswers = (answers: ReviewAnswer[]): Answer[] =>
-  answers.map((a) => ({ assignmentId: '', questionId: a.questionId, rating: a.rating, text: a.text, savedAt: '' }))
+  answers.map((a) => ({
+    assignmentId: '',
+    questionId: a.questionId,
+    rating: a.rating,
+    text: a.text,
+    savedAt: '',
+  }))

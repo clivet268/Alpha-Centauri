@@ -1,6 +1,22 @@
+import {
+  Alert,
+  Anchor,
+  Button,
+  Code,
+  Group,
+  Pagination,
+  Paper,
+  Select,
+  Table,
+  Text,
+} from '@mantine/core'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import Badge from '../../components/Badge.tsx'
 import LogoutButton from '../../components/LogoutButton.tsx'
+import Page from '../../components/Page.tsx'
+import PageHeader from '../../components/PageHeader.tsx'
+import Toolbar from '../../components/Toolbar.tsx'
 import { ApiError } from '../../services/api.ts'
 import {
   listRubrics,
@@ -8,7 +24,7 @@ import {
   type RubricStateFilter as StateFilter,
 } from '../../services/rubrics.ts'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 
 const STATE_FILTERS: StateFilter[] = [
   'Published',
@@ -68,14 +84,59 @@ function RubricList() {
     }
   }, [offset, stateFilter])
 
+  return (
+    <Page>
+      <PageHeader
+        back={{ label: 'Back to Home', to: '/' }}
+        title="Rubrics"
+        right={<LogoutButton role="designer" />}
+      />
+      <Toolbar>
+        <Select
+          label="Status"
+          w={200}
+          data={STATE_FILTERS}
+          value={stateFilter}
+          allowDeselect={false}
+          onChange={(value) => goTo(1, parseFilter(value))}
+        />
+        <Button onClick={() => navigate('/designer/rubric/new')}>
+          New Rubric
+        </Button>
+      </Toolbar>
+      <RubricRows
+        load={load}
+        stateFilter={stateFilter}
+        currentPage={currentPage}
+        goTo={goTo}
+      />
+    </Page>
+  )
+}
+
+function RubricRows({
+  load,
+  stateFilter,
+  currentPage,
+  goTo,
+}: {
+  load: Load
+  stateFilter: StateFilter
+  currentPage: number
+  goTo: (page: number) => void
+}) {
   if (load.status === 'loading') {
-    return <p className="rubric-editor-status">Loading rubrics...</p>
+    return (
+      <Text c="dimmed" ta="center" p="lg">
+        Loading rubrics...
+      </Text>
+    )
   }
   if (load.status === 'error') {
     return (
-      <p className="rubric-editor-status" role="alert">
+      <Alert color="red" role="alert">
         {load.message}
-      </p>
+      </Alert>
     )
   }
 
@@ -83,97 +144,84 @@ function RubricList() {
   const totalPages = Math.max(1, Math.ceil(page.totalCount / page.limit))
 
   return (
-    <div className="rubric-list">
-      <h1>Rubrics</h1>
-      <button type="button" onClick={() => navigate('/')}>
-        Back to Home
-      </button>{' '}
-      <button type="button" onClick={() => navigate('/designer/rubric/new')}>
-        Create New Rubric
-      </button>{' '}
-      <LogoutButton role="designer" />{' '}
-      <label>
-        Status:{' '}
-        <select
-          value={stateFilter}
-          onChange={(e) => goTo(1, parseFilter(e.target.value))}
-        >
-          {STATE_FILTERS.map((f) => (
-            <option key={f} value={f}>
-              {f}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Rubric ID</th>
-              <th scope="col">Name</th>
-              <th scope="col">State</th>
-              <th scope="col">Publish Date</th>
-              <th scope="col">Questions</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
+    <Paper withBorder p="sm">
+      <Table.ScrollContainer minWidth={700}>
+        <Table highlightOnHover verticalSpacing="sm">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Name</Table.Th>
+              <Table.Th>Rubric ID</Table.Th>
+              <Table.Th>State</Table.Th>
+              <Table.Th>Publish Date</Table.Th>
+              <Table.Th>Questions</Table.Th>
+              <Table.Th>Actions</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {rubrics.map((rubric) => (
-              <tr key={rubric.rubricId}>
-                <td>
-                  <Link to={`/designer/rubric/${rubric.rubricId}`}>
-                    {rubric.rubricId}
-                  </Link>
-                </td>
-                <td>{rubric.name}</td>
-                <td>
-                  <span className={`state-flag ${rubric.state.toLowerCase()}`}>
-                    {rubric.state}
-                  </span>
-                </td>
-                <td>{rubric.publishDate ?? 'Not published'}</td>
-                <td>{rubric.questionCount}</td>
-                <td className="row-actions">
-                  {rubric.state === 'Published' && (
-                    <Link to={`/designer/rubric/${rubric.rubricId}/view`}>
-                      View
-                    </Link>
+              <Table.Tr key={rubric.rubricId}>
+                <Table.Td>
+                  <Anchor
+                    component={Link}
+                    fw={600}
+                    to={`/designer/rubric/${rubric.rubricId}`}
+                  >
+                    {rubric.name}
+                  </Anchor>
+                </Table.Td>
+                <Table.Td>
+                  <Code>{rubric.rubricId}</Code>
+                </Table.Td>
+                <Table.Td>
+                  <Badge value={rubric.state} />
+                </Table.Td>
+                <Table.Td>
+                  {rubric.publishDate ?? (
+                    <Text span c="dimmed" size="sm">
+                      Not published
+                    </Text>
                   )}
-                </td>
-              </tr>
+                </Table.Td>
+                <Table.Td>{rubric.questionCount}</Table.Td>
+                <Table.Td>
+                  <Group gap="md" wrap="nowrap">
+                    <Anchor
+                      component={Link}
+                      to={`/designer/rubric/${rubric.rubricId}`}
+                    >
+                      {rubric.state === 'Unpublished' ? 'Edit' : 'Open'}
+                    </Anchor>
+                    {rubric.state === 'Published' && (
+                      <Anchor
+                        component={Link}
+                        to={`/designer/rubric/${rubric.rubricId}/view`}
+                      >
+                        View
+                      </Anchor>
+                    )}
+                  </Group>
+                </Table.Td>
+              </Table.Tr>
             ))}
             {rubrics.length === 0 && (
-              <tr>
-                <td colSpan={6}>
+              <Table.Tr>
+                <Table.Td colSpan={6} ta="center" c="dimmed" py="lg">
                   {stateFilter === 'All'
                     ? 'No rubrics.'
                     : `No ${stateFilter.toLowerCase()} rubrics.`}
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             )}
-          </tbody>
-        </table>
-      </div>
-      <div className="pagination">
-        <button
-          type="button"
-          disabled={currentPage <= 1}
-          onClick={() => goTo(currentPage - 1)}
-        >
-          Previous
-        </button>
-        <span>
-          Page {currentPage} of {totalPages}
-        </span>
-        <button
-          type="button"
-          disabled={currentPage >= totalPages}
-          onClick={() => goTo(currentPage + 1)}
-        >
-          Next
-        </button>
-      </div>
-    </div>
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+      <Group justify="space-between" pt="sm">
+        <Text size="sm" c="dimmed">
+          {page.totalCount} {page.totalCount === 1 ? 'rubric' : 'rubrics'}
+        </Text>
+        <Pagination total={totalPages} value={currentPage} onChange={goTo} />
+      </Group>
+    </Paper>
   )
 }
 

@@ -1,8 +1,10 @@
+import { Paper, Text } from '@mantine/core'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { AuthCard } from '../../components/AuthForms'
 import type { AuthField } from '../../components/authFields'
-import TitleBar from '../../components/TitleBar'
+import Page from '../../components/Page'
+import PageHeader from '../../components/PageHeader'
 import { ApiError } from '../../services/api.ts'
 import { setStoredReviewCredentials } from '../../services/reviewSession.ts'
 import { accessReview, parseReviewToken } from '../../services/reviews.ts'
@@ -15,12 +17,26 @@ export default function ReviewerAccessPage() {
   const [busy, setBusy] = useState(false)
 
   const fields: AuthField[] = [
-    ...(tokenFromRoute ? [] : [{ name: 'rubricUrl', placeholder: 'Enter RubricURL token' }]),
-    { name: 'pin', placeholder: 'Enter PIN', inputMode: 'numeric' },
+    ...(tokenFromRoute
+      ? []
+      : [
+          {
+            name: 'rubricUrl',
+            label: 'RubricURL or token',
+            placeholder: 'Paste the link from your email',
+          },
+        ]),
+    {
+      name: 'pin',
+      label: 'PIN',
+      placeholder: '6 digits',
+      inputMode: 'numeric',
+    },
   ]
 
   async function handleSubmit(values: Record<string, string>) {
-    const reviewToken = tokenFromRoute ?? parseReviewToken(values.rubricUrl ?? '')
+    const reviewToken =
+      tokenFromRoute ?? parseReviewToken(values.rubricUrl ?? '')
     if (!reviewToken) {
       setError('Enter the RubricURL from your email.')
       return
@@ -34,34 +50,34 @@ export default function ReviewerAccessPage() {
       setStoredReviewCredentials(creds)
       navigate('/review/rubric')
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.')
+      setError(
+        e instanceof ApiError
+          ? e.message
+          : 'Something went wrong. Please try again.',
+      )
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div className="page">
-      <TitleBar
-        title="Reviewer Access"
-        left={
-          <button type="button" onClick={() => navigate('/')}>
-            Back to Home
-          </button>
-        }
+    <Page width="narrow">
+      <PageHeader
+        back={{ label: 'Back to Home', to: '/' }}
+        title="Open your review"
       />
-      <div className="authspace">
-        <div className="auth">
-          <AuthCard
-            heading="Access Rubric"
-            fields={fields}
-            submitLabel="Open Review"
-            onSubmit={handleSubmit}
-            error={error}
-            busy={busy}
-          />
-        </div>
-      </div>
-    </div>
+      <Paper withBorder p="lg">
+        <Text size="sm" c="dimmed" mb="sm">
+          Use the RubricURL and PIN the journal editor sent you.
+        </Text>
+        <AuthCard
+          fields={fields}
+          submitLabel="Open review"
+          onSubmit={handleSubmit}
+          error={error}
+          busy={busy}
+        />
+      </Paper>
+    </Page>
   )
 }

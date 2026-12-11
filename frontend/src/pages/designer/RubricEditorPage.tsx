@@ -1,10 +1,15 @@
+import { Alert, Anchor, Button, Group, TextInput } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import Badge from '../../components/Badge'
 import ConfirmModal from '../../components/ConfirmModal'
 import LogoutButton from '../../components/LogoutButton'
+import Page from '../../components/Page'
+import PageHeader from '../../components/PageHeader'
 import FormModal, { type FieldDef } from '../../components/FormModal'
 import RubricTable from '../../components/RubricTable'
 import ScoreSummary from '../../components/ScoreSummary'
+import Toolbar from '../../components/Toolbar'
 import { ApiError } from '../../services/api'
 import {
   addQuestion,
@@ -20,6 +25,8 @@ import RubricActionDialog, { type RubricAction } from './RubricActionDialog'
 import { tableQuestions } from './tableQuestions'
 
 const MAX_RATING = 5
+
+const BACK = { label: 'Back to Rubrics', to: '/designer/rubric' }
 
 const QUESTION_FIELDS: FieldDef[] = [
   { name: 'text', label: 'Question' },
@@ -117,14 +124,20 @@ export default function RubricEditorPage() {
     }
   }, [rubricId])
 
-  if (load.status === 'loading') {
-    return <p className="rubric-editor-status">Loading rubric...</p>
-  }
-  if (load.status === 'error') {
+  if (load.status !== 'loaded') {
     return (
-      <p className="rubric-editor-status" role="alert">
-        {load.message}
-      </p>
+      <Page width="wide">
+        <PageHeader
+          back={BACK}
+          title={load.status === 'loading' ? 'Loading rubric...' : 'Rubric'}
+          right={<LogoutButton role="designer" />}
+        />
+        {load.status === 'error' && (
+          <Alert color="red" role="alert">
+            {load.message}
+          </Alert>
+        )}
+      </Page>
     )
   }
 
@@ -244,138 +257,154 @@ export default function RubricEditorPage() {
       })
   }
 
+  const thresholdInput = (key: 'low' | 'high', label: string) => (
+    <TextInput
+      display="inline-block"
+      w={90}
+      size="xs"
+      type="number"
+      min={0}
+      step={1}
+      value={values[key]}
+      onChange={(event) => updateDraft({ [key]: event.currentTarget.value })}
+      aria-label={label}
+      placeholder="Not set"
+      disabled={saving}
+    />
+  )
+
   return (
-    <div className="page">
-      <div className="control-bar">
-        <button type="button" onClick={() => navigate('/designer/rubric')}>
-          Back to Rubrics
-        </button>
-        <button
-          type="button"
-          disabled={duplicating}
-          onClick={() => {
-            setDuplicating(true)
-            setDuplicateError(undefined)
-            setSaveError(undefined)
-            duplicateRubric(rubric.rubricId)
-              .then((copy) => navigate(`/designer/rubric/${copy.rubricId}`))
-              .catch((err: unknown) =>
-                setDuplicateError(
-                  err instanceof ApiError
-                    ? err.message
-                    : 'Could not duplicate rubric.',
-                ),
-              )
-              .finally(() => setDuplicating(false))
-          }}
-        >
-          {duplicating ? 'Duplicating...' : 'Duplicate Current Rubric'}
-        </button>
-        <button
-          type="button"
-          disabled={!editable || dirty || saving}
-          title={
-            !editable
-              ? 'Rubric is already published'
-              : dirty
-                ? 'Save your changes before publishing'
-                : undefined
-          }
-          onClick={() => setAction('publish')}
-        >
-          Publish Current Rubric
-        </button>
+    <Page width="wide">
+      <PageHeader
+        back={BACK}
+        title={
+          editable ? (
+            <TextInput
+              size="md"
+              w={{ base: 240, sm: 520 }}
+              value={values.name}
+              onChange={(event) =>
+                updateDraft({ name: event.currentTarget.value })
+              }
+              aria-label="Rubric name"
+              maxLength={200}
+              disabled={saving}
+            />
+          ) : (
+            rubric.name
+          )
+        }
+        badge={<Badge value={rubric.state} />}
+        meta={
+          <>
+            {rubric.publishDate
+              ? `Published ${rubric.publishDate}`
+              : 'Not published yet'}
+            {editable && dirty && <> &middot; Unsaved changes</>}
+          </>
+        }
+        right={<LogoutButton role="designer" />}
+      />
 
-        {editable ? (
-          <input
-            className="title-input spacer"
-            value={values.name}
-            onChange={(event) => updateDraft({ name: event.target.value })}
-            aria-label="Rubric name"
-            maxLength={200}
-            disabled={saving}
-          />
-        ) : (
-          <div className="title-input spacer">{rubric.name}</div>
-        )}
-
-        {editable && (
-          <button
-            type="button"
-            disabled={!dirty || saving || !values.name.trim()}
-            onClick={save}
+      <Toolbar>
+        <Group gap="xs">
+          {rubric.state === 'Published' && (
+            <Button
+              variant="default"
+              onClick={() =>
+                navigate(`/designer/rubric/${rubric.rubricId}/view`)
+              }
+            >
+              View Read-only
+            </Button>
+          )}
+          <Button
+            variant="default"
+            loading={duplicating}
+            onClick={() => {
+              setDuplicating(true)
+              setDuplicateError(undefined)
+              setSaveError(undefined)
+              duplicateRubric(rubric.rubricId)
+                .then((copy) => navigate(`/designer/rubric/${copy.rubricId}`))
+                .catch((err: unknown) =>
+                  setDuplicateError(
+                    err instanceof ApiError
+                      ? err.message
+                      : 'Could not duplicate rubric.',
+                  ),
+                )
+                .finally(() => setDuplicating(false))
+            }}
           >
-            {saving ? 'Saving...' : 'Save Changes'}
-          </button>
-        )}
-
-        {/* auth on important actions? if im reading the payloads right -268 */}
-        <button
-          type="button"
-          className="warning"
-          disabled={rubric.state !== 'Published'}
-          title={
-            rubric.state === 'Published'
-              ? undefined
-              : 'Only published rubrics can be deprecated'
-          }
-          onClick={() => setAction('deprecate')}
-        >
-          Deprecate Current Rubric
-        </button>
-        <button
-          type="button"
-          disabled={rubric.state !== 'Published'}
-          title={
-            rubric.state === 'Published'
-              ? undefined
-              : 'Only published rubrics can be viewed'
-          }
-          onClick={() => navigate(`/designer/rubric/${rubric.rubricId}/view`)}
-        >
-          View Rubric (Read-only)
-        </button>
-        {/* auth on important actions? if im reading the payloads right -268 */}
-        <button
-          type="button"
-          className="danger"
-          disabled={rubric.state !== 'Unpublished'}
-          title={
-            rubric.state === 'Unpublished'
-              ? undefined
-              : 'Published rubrics cannot be deleted'
-          }
-          onClick={() => setAction('delete')}
-        >
-          Delete Current Rubric
-        </button>
-        <LogoutButton role="designer" />
-      </div>
+            Duplicate
+          </Button>
+        </Group>
+        <Group gap="xs">
+          {editable && (
+            <>
+              <Button
+                variant={dirty ? 'filled' : 'default'}
+                disabled={!dirty || !values.name.trim()}
+                loading={saving}
+                onClick={save}
+              >
+                Save Changes
+              </Button>
+              <Button
+                variant={dirty ? 'default' : 'filled'}
+                disabled={dirty || saving}
+                title={
+                  dirty ? 'Save your changes before publishing' : undefined
+                }
+                onClick={() => setAction('publish')}
+              >
+                Publish
+              </Button>
+            </>
+          )}
+          {/* auth on important actions? if im reading the payloads right -268 */}
+          {rubric.state === 'Published' && (
+            <Button color="yellow" onClick={() => setAction('deprecate')}>
+              Deprecate Rubric
+            </Button>
+          )}
+          {rubric.state === 'Unpublished' && (
+            <Button color="red" onClick={() => setAction('delete')}>
+              Delete Rubric
+            </Button>
+          )}
+        </Group>
+      </Toolbar>
 
       {duplicateError && (
-        <div className="readonly-note" role="alert">
+        <Alert color="red" role="alert" mb="sm">
           {duplicateError}
-        </div>
+        </Alert>
       )}
       {saveError && (
-        <div className="error-text" role="alert">
+        <Alert color="red" role="alert" mb="sm">
           {saveError}
-        </div>
+        </Alert>
       )}
-      <div className="readonly-note">
-        State: {rubric.state}
-        {rubric.publishDate && (
-          <> &middot; Publish date: {rubric.publishDate}</>
-        )}
-      </div>
+      {!editable && !rubric.replacementRubricId && (
+        <Alert color="yellow" mb="sm">
+          {rubric.state === 'Published'
+            ? 'Published rubrics cannot be edited. Duplicate it to make changes.'
+            : 'Deprecated rubrics cannot be edited.'}
+        </Alert>
+      )}
       {rubric.replacementRubricId && (
-        <div className="readonly-note" role="status">
+        <Alert color="yellow" mb="sm" role="status">
           This rubric is deprecated. Use{' '}
-          <Link to={`/designer/rubric/${rubric.replacementRubricId}`}>
+          <Anchor
+            component={Link}
+            to={`/designer/rubric/${rubric.replacementRubricId}`}
+          >
             {rubric.replacementRubricId}
-          </Link>{' '}
+          </Anchor>{' '}
           instead.
-        </div>
+        </Alert>
       )}
 
       <RubricTable
@@ -385,50 +414,19 @@ export default function RubricEditorPage() {
         onAddQuestion={setAddSection}
         onEditQuestion={setEditingId}
         onDeleteQuestion={setDeletingId}
-      />
-      <ScoreSummary
-        label="Maximum Possible Score"
-        value={MAX_RATING * rubric.questions.length}
-        legend={
-          <>
-            High &gt;={' '}
-            {editable ? (
-              <input
-                className="editable"
-                type="number"
-                min={0}
-                step={1}
-                value={values.high}
-                onChange={(event) => updateDraft({ high: event.target.value })}
-                aria-label="High threshold"
-                placeholder="Not set"
-                disabled={saving}
-              />
-            ) : (
-              <span className="editable">
-                {rubric.highThreshold ?? 'Not set'}
-              </span>
-            )}{' '}
-            &nbsp; Low &lt;{' '}
-            {editable ? (
-              <input
-                className="editable"
-                type="number"
-                min={0}
-                step={1}
-                value={values.low}
-                onChange={(event) => updateDraft({ low: event.target.value })}
-                aria-label="Low threshold"
-                placeholder="Not set"
-                disabled={saving}
-              />
-            ) : (
-              <span className="editable">
-                {rubric.lowThreshold ?? 'Not set'}
-              </span>
-            )}{' '}
-            &nbsp; (in between = moderate)
-          </>
+        summary={
+          <ScoreSummary
+            label="Maximum Possible Score"
+            max={MAX_RATING * rubric.questions.length}
+            low={editable ? toThreshold(values.low) : rubric.lowThreshold}
+            high={editable ? toThreshold(values.high) : rubric.highThreshold}
+            lowInput={
+              editable ? thresholdInput('low', 'Low threshold') : undefined
+            }
+            highInput={
+              editable ? thresholdInput('high', 'High threshold') : undefined
+            }
+          />
         }
       />
 
@@ -487,6 +485,6 @@ export default function RubricEditorPage() {
           }}
         />
       )}
-    </div>
+    </Page>
   )
 }

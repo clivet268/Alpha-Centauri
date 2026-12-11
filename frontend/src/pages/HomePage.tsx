@@ -1,3 +1,14 @@
+import {
+  Anchor,
+  Box,
+  Button,
+  Card,
+  Container,
+  Group,
+  SimpleGrid,
+  Text,
+  Title,
+} from '@mantine/core'
 import { Link } from 'react-router'
 
 interface Role {
@@ -30,32 +41,42 @@ const ROLES: Role[] = [
 
 export default function HomePage() {
   return (
-    <main className="home">
-      <header className="home-header">
-        <h1>RASER</h1>
-        <p>Choose your role to get started.</p>
-      </header>
+    <Container component="main" size="md" py="xl">
+      <Box component="header" ta="center" mb={48}>
+        <Title order={1}>RASER</Title>
+        <Text size="lg" c="dimmed" mt="xs">
+          Choose your role to get started.
+        </Text>
+      </Box>
 
-      <div className="home-roles">
+      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg">
         {ROLES.map((role) => (
-          <section key={role.title} className="home-card">
-            <h2>{role.title}</h2>
-            <p>{role.description}</p>
-            <Link className="home-primary" to={role.primary.to}>
-              {role.primary.label} →
-            </Link>
+          <Card key={role.title} component="section" withBorder p="xl">
+            <Title order={3}>{role.title}</Title>
+            <Text c="dimmed" mt="xs" mb="lg" flex={1}>
+              {role.description}
+            </Text>
+            <Button component={Link} to={role.primary.to} fullWidth size="md">
+              {role.primary.label}
+            </Button>
             {role.links.length > 0 && (
-              <nav className="home-secondary">
+              <Group component="nav" justify="center" mt="sm" gap="md">
                 {role.links.map((link) => (
-                  <Link key={link.to} to={link.to}>
+                  <Anchor
+                    key={link.to}
+                    component={Link}
+                    to={link.to}
+                    size="sm"
+                    c="dimmed"
+                  >
                     {link.label}
-                  </Link>
+                  </Anchor>
                 ))}
-              </nav>
+              </Group>
             )}
-          </section>
+          </Card>
         ))}
-      </div>
-    </main>
+      </SimpleGrid>
+    </Container>
   )
 }

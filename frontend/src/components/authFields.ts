@@ -1,23 +1,26 @@
 export interface AuthField {
   name: string
-  placeholder: string
+  label: string
+  placeholder?: string
   type?: 'text' | 'email' | 'password'
   inputMode?: 'numeric'
 }
 
 export const JOURNAL_NAME_FIELD: AuthField = {
   name: 'journalName',
-  placeholder: 'Enter Journal Name',
+  label: 'Journal name',
 }
 
 export const RUBRIC_ID_FIELD: AuthField = {
   name: 'rubricId',
-  placeholder: 'Enter Rubric ID',
+  label: 'Rubric ID',
+  placeholder: 'e.g. rb_seed_general_v2',
 }
 
 export const EMAIL_FIELD: AuthField = {
   name: 'email',
-  placeholder: 'Enter Email',
+  label: 'Email',
+  placeholder: 'you@example.org',
   type: 'email',
 }
 
@@ -27,6 +30,6 @@ export const EMAIL_FIELD: AuthField = {
 // nvm, prof said hash!! so we have to figure out how -268
 export const PASSWORD_FIELD: AuthField = {
   name: 'password',
-  placeholder: 'Enter Password',
+  label: 'Password',
   type: 'password',
 }

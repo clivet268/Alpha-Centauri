@@ -1,8 +1,11 @@
-import { useNavigate } from 'react-router'
+import { Alert } from '@mantine/core'
+import Badge from '../../components/Badge'
+import InfoBar from '../../components/InfoBar'
 import LogoutButton from '../../components/LogoutButton'
+import Page from '../../components/Page'
+import PageHeader from '../../components/PageHeader'
 import RubricTable from '../../components/RubricTable'
 import ScoreSummary from '../../components/ScoreSummary'
-import TitleBar from '../../components/TitleBar'
 import {
   SAMPLE_VIEW_URL,
   completedAnswers,
@@ -10,45 +13,42 @@ import {
 } from '../../data/sampleData'
 
 export default function ReadReviewPage() {
-  const navigate = useNavigate()
-
   return (
-    <div className="page">
-      <TitleBar
-        title="Read Review"
-        right={
-          <>
-            <button
-              type="button"
-              onClick={() => navigate('/editor/dashboard')}
-            >
-              Back to Dashboard
-            </button>
-            <LogoutButton role="editor" />
-          </>
-        }
+    <Page width="wide">
+      <PageHeader
+        back={{ label: 'Back to Dashboard', to: '/editor/dashboard' }}
+        title="Sample paper title"
+        badge={<Badge value="Completed" />}
+        right={<LogoutButton role="editor" />}
       />
-      <div className="infobar">
-        <div>Paper: pp_7c90 - Sample paper title</div>
-        <div>Assignment: as_e1d3</div>
-        <div>Reviewer: rev1@uni.edu</div>
-        <div>Status: Completed (2026-10-28)</div>
-      </div>
-      <div className="readonly-note">
-        Read-only. The reviewer's chosen score is outlined and their comment
+      <InfoBar
+        items={[
+          { label: 'Paper', value: 'pp_7c90', mono: true },
+          { label: 'Assignment', value: 'as_e1d3', mono: true },
+          { label: 'Reviewer', value: 'rev1@uni.edu' },
+          { label: 'Completed', value: '2026-10-28' },
+        ]}
+      />
+      <Alert color="yellow" mb="sm">
+        Read-only. The reviewer's chosen score is highlighted and their comment
         shown under each question.
-      </div>
+      </Alert>
       <RubricTable
         mode="review"
         questions={sampleQuestions}
         answers={completedAnswers}
         viewUrl={SAMPLE_VIEW_URL}
+        summary={
+          <ScoreSummary
+            label="Total Score Given"
+            score={35}
+            max={50}
+            low={40}
+            high={55}
+            quality="Moderate"
+          />
+        }
       />
-      <ScoreSummary
-        label="Total Score Given"
-        value="35 / 50 - Moderate"
-        legend="High >= 55   Low < 40   (in between = moderate)"
-      />
-    </div>
+    </Page>
   )
 }

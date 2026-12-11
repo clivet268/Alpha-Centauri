@@ -1,3 +1,4 @@
+import { Alert, Button, Group, Stack, TextInput } from '@mantine/core'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError } from '../services/api'
 import Modal from './Modal'
@@ -41,15 +42,14 @@ export default function FormModal({
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!onSubmit) return
-    const form = e.currentTarget
+    const data = new FormData(e.currentTarget)
     const values = Object.fromEntries(
-      fields.map((f) => [f.name, String(new FormData(form).get(f.name) ?? '')]),
+      fields.map((f) => [f.name, String(data.get(f.name) ?? '')]),
     )
     setSubmitting(true)
     setError(undefined)
     try {
       await onSubmit(values)
-      form.reset()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong.')
     } finally {
@@ -61,31 +61,31 @@ export default function FormModal({
     <Modal open={open} title={title} onClose={handleClose}>
       {children}
       <form onSubmit={handleSubmit}>
-        {fields.map((f) => (
-          <div className="field" key={f.name}>
-            <label htmlFor={`field-${f.name}`}>{f.label}:</label>
-            <input
-              id={`field-${f.name}`}
+        <Stack gap="sm">
+          {fields.map((f) => (
+            <TextInput
+              key={f.name}
               name={f.name}
+              label={f.label}
               type={f.type ?? 'text'}
               defaultValue={f.defaultValue}
               required
             />
-          </div>
-        ))}
-        {error && (
-          <p className="error-text" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="actions">
-          <button type="button" onClick={handleClose}>
-            Cancel
-          </button>
-          <button type="submit" disabled={submitting}>
-            {submitting ? 'Submitting...' : submitLabel}
-          </button>
-        </div>
+          ))}
+          {error && (
+            <Alert color="red" role="alert">
+              {error}
+            </Alert>
+          )}
+          <Group justify="flex-end">
+            <Button variant="default" onClick={handleClose}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={submitting}>
+              {submitLabel}
+            </Button>
+          </Group>
+        </Stack>
       </form>
     </Modal>
   )
