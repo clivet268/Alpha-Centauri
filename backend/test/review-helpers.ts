@@ -116,7 +116,7 @@ export async function seedReview({
     assignmentId,
   })
 
-  return { reviewToken, pin: REVIEW_PIN, assignmentId, rubricId, questionIds, deadline: assignments[0].deadline }
+  return { reviewToken, pin: REVIEW_PIN, assignmentId, paperId: papers[0].paper_id, rubricId, questionIds, deadline: assignments[0].deadline }
 }
 
 /** Deletes every chain seedReview() created, children first (answers and questions cascade). */
@@ -124,7 +124,8 @@ export async function cleanupReviews() {
   const chains = seeded.splice(0)
   if (chains.length === 0) return
   const ids = (pick: (c: SeededChain) => string) => chains.map(pick)
-  await query(`DELETE FROM assignment WHERE assignment_id = ANY($1)`, [ids((c) => c.assignmentId)])
+  // By paper, so assignments a test added to a seeded paper go too.
+  await query(`DELETE FROM assignment WHERE paper_id = ANY($1)`, [ids((c) => c.paperId)])
   await query(`DELETE FROM paper WHERE paper_id = ANY($1)`, [ids((c) => c.paperId)])
   await query(`DELETE FROM issue WHERE issue_id = ANY($1)`, [ids((c) => c.issueId)])
   await query(`DELETE FROM journal WHERE journal_id = ANY($1)`, [ids((c) => c.journalId)])
