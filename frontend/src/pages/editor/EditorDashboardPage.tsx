@@ -336,8 +336,12 @@ export default function EditorDashboardPage() {
                   <Button
                     variant="default"
                     size="xs"
-                    disabled={!selectedAssignment}
-                    onClick={() => navigate('/editor/review')}
+                    disabled={selectedAssignment?.status !== 'Completed'}
+                    onClick={() =>
+                      navigate(
+                        `/editor/review?assignmentId=${selectedAssignment.assignmentId}`,
+                      )
+                    }
                   >
                     Read Review
                   </Button>

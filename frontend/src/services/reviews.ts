@@ -93,3 +93,22 @@ export const toTableAnswers = (answers: ReviewAnswer[]): Answer[] =>
     text: a.text,
     savedAt: '',
   }))
+
+export interface ReadReview {
+  completedAt: string
+  totalScore: number
+  quality: QualityClass
+  answers: ReviewAnswer[]
+  reviewerEmail: string
+  paper: { paperId: string; title: string; reference: string }
+  rubric: {
+    rubricId: string
+    name: string
+    lowThreshold: number | null
+    highThreshold: number | null
+    questions: Question[]
+  }
+}
+
+export const readReview = (assignmentId: string) =>
+  api.get<ReadReview>('/review/read', { params: { assignmentId } })
