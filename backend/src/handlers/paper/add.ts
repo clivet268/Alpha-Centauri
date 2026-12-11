@@ -13,7 +13,7 @@ export interface AddPaperResponse {
 }
 
 export const handler = handle(async (event): Promise<AddPaperResponse> => {
-  console.log('Received event: ', event)
+
 
   const { issueId, title, doi } = parseBody(event, Body)
 

@@ -41,7 +41,8 @@ import {
   getStoredJournalId,
   setStoredJournalId,
 } from '../../services/session'
-import { addPaper } from '../../services/paper.ts'
+import { addPaper, withdrawPaper } from '../../services/paper.ts'
+import { assignReviewer, withdrawReviewer } from '../../services/reviewer.ts'
 
 const ISSUES_PER_PAGE = 10
 const BACK = { label: 'Back to Home', to: '/' }
@@ -157,10 +158,10 @@ export default function EditorDashboardPage() {
   const shownPage = Math.floor(page.offset / page.limit) + 1
 
   const issueLabel: string = selectedIssue
-    ? `${selectedIssue.issueId} (Vol ${selectedIssue.volume}, No ${selectedIssue.number})`
+    ? `Vol ${selectedIssue.volume}, No ${selectedIssue.number}`
     : '(no issue selected)'
   const paperLabel = selectedPaper
-    ? `${selectedPaper.paperId} (${selectedPaper.title})`
+    ? `“${selectedPaper.title}”`
     : '(no paper selected)'
 
   return (
@@ -230,12 +231,7 @@ export default function EditorDashboardPage() {
               columns={[
                 {
                   header: 'Issue',
-                  render: (i) => (
-                    <>
-                      Vol {i.volume}, No {i.number}
-                      <SubId>{i.issueId}</SubId>
-                    </>
-                  ),
+                  render: (i) => `Vol ${i.volume}, No ${i.number}`,
                 },
                 { header: 'Papers', render: (i) => i.papers.length },
               ]}
@@ -299,12 +295,7 @@ export default function EditorDashboardPage() {
               columns={[
                 {
                   header: 'Paper',
-                  render: (p) => (
-                    <>
-                      {p.title}
-                      <SubId>{p.paperId}</SubId>
-                    </>
-                  ),
+                  render: (p) => p.title,
                 },
                 {
                   header: 'Reviewers',
@@ -373,12 +364,7 @@ export default function EditorDashboardPage() {
               columns={[
                 {
                   header: 'Reviewer',
-                  render: (a) => (
-                    <>
-                      {a.reviewerEmail}
-                      <SubId>{a.assignmentId}</SubId>
-                    </>
-                  ),
+                  render: (a) => a.reviewerEmail,
                 },
                 { header: 'Deadline', render: (a) => a.deadline },
                 { header: 'Status', render: (a) => <Badge value={a.status} /> },
@@ -464,28 +450,29 @@ export default function EditorDashboardPage() {
         confirmLabel="Delete"
         danger
         onClose={close}
-        onConfirm={async () => {
-          await deleteIssue(selectedIssue.issueId)
-          close()
-          reload()
+        onConfirm={async ( ) => {
+          try {
+            await deleteIssue(selectedIssue.issueId)
+            close()
+            reload()
+          } catch (e) {
+
+
+          }
         }}
       >
         Delete issue {issueLabel}?
       </ConfirmModal>
       <FormModal
         open={popup === 'addPaper'}
-        title={`Add Paper to Issue ${selectedIssue?.issueId ?? ''}`}
+        title={`Add Paper to ${selectedIssue ? issueLabel : 'Issue'}`}
         fields={[
           { name: 'paperTitle', label: 'Title' },
           { name: 'paperDoi', label: 'URL' },
         ]}
         onClose={close}
-        onSubmit={async ({ paperTitle, paperDoi }) => {
-          await addPaper(
-            selectedIssue.issueId,
-            String(paperTitle),
-            String(paperDoi),
-          )
+        onSubmit ={async ({ paperTitle, paperDoi }) => {
+          await addPaper(selectedIssue.issueId, String(paperTitle), String(paperDoi))
           close()
           reload()
         }}
@@ -496,7 +483,11 @@ export default function EditorDashboardPage() {
         confirmLabel="Withdraw"
         danger
         onClose={close}
-        onConfirm={close}
+        onConfirm={ async ( ) => {
+          await withdrawPaper( selectedPaper.paperId )
+          close()
+          reload()
+        }}
       >
         Withdraw paper {paperLabel}?
       </ConfirmModal>
@@ -505,19 +496,39 @@ export default function EditorDashboardPage() {
         title="Close Paper"
         confirmLabel="Close Paper"
         onClose={close}
-        onConfirm={close}
+        onConfirm={ async ( ) => {
+          let x = selectedPaper.assignments.length
+          const completedCount = selectedPaper.assignments.filter(
+            (assignment) => assignment.status === 'Completed'
+          ).length;
+
+          if(completedCount === 1){
+            for (const assignment of selectedPaper.assignments) {
+              await withdrawReviewer(assignment.assignmentId)
+            }
+          }
+
+          await withdrawPaper(selectedPaper.paperId)
+          close()
+          reload()
+        }}
       >
         Close paper {paperLabel}? Reviewers can no longer update answers.
       </ConfirmModal>
       <FormModal
         open={popup === 'assign'}
-        title={`Assign Reviewer to Paper ${selectedPaper?.paperId ?? ''}`}
+        title={selectedPaper ? `Assign Reviewer to ${paperLabel}` : 'Assign Reviewer'}
         submitLabel="Assign"
         fields={[
           { name: 'reviewerEmail', label: 'Reviewer Email', type: 'email' },
           { name: 'deadline', label: 'Deadline', type: 'date' },
         ]}
         onClose={close}
+        onSubmit={ async ({ reviewerEmail, deadline }) => {
+          await assignReviewer( selectedPaper.paperId, reviewerEmail, deadline)
+          close()
+          reload()
+        }}
       />
       <ConfirmModal
         open={popup === 'unassign'}
@@ -525,15 +536,19 @@ export default function EditorDashboardPage() {
         confirmLabel="Unassign"
         danger
         onClose={close}
-        onConfirm={close}
+        onConfirm={async ( ) => {
+          await withdrawReviewer( selectedAssignment.assignmentId )
+          close()
+          reload()
+        }}
       >
         {selectedAssignment
-          ? `Unassign ${selectedAssignment.reviewerEmail} (${selectedAssignment.assignmentId}) from paper ${selectedPaper?.paperId}?`
+          ? `Unassign ${selectedAssignment.reviewerEmail} from paper ${paperLabel}?`
           : 'No reviewer selected.'}
       </ConfirmModal>
       <Modal
         open={popup === 'url'}
-        title="RubricURL for assignment as_e1d3 (rev1@uni.edu)"
+        title={`RubricURL for ${selectedAssignment?.reviewerEmail ?? 'reviewer'}`}
         onClose={close}
       >
         <Text mb="sm">Send both to the reviewer. The PIN is shown once.</Text>
@@ -555,14 +570,6 @@ export default function EditorDashboardPage() {
         </Group>
       </Modal>
     </Page>
-  )
-}
-
-function SubId({ children }: { children: ReactNode }) {
-  return (
-    <Text size="xs" c="dimmed" ff="monospace" fw={400}>
-      {children}
-    </Text>
   )
 }
 

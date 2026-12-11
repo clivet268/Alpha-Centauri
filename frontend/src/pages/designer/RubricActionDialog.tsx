@@ -80,7 +80,7 @@ function RubricActionDialog({ rubric, action, onDone, onCancel }: Props) {
           )}
           {action === 'delete' && (
             <Text>
-              Delete &ldquo;{rubric.name}&rdquo; ({rubric.rubricId}) and all its
+              Delete "{rubric.name}"and all its
               questions? This cannot be undone.
             </Text>
           )}
