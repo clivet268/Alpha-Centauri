@@ -21,7 +21,6 @@ import FormModal from '../../components/FormModal'
 import Badge from '../../components/Badge'
 import LogoutButton from '../../components/LogoutButton'
 import ListTable from '../../components/ListTable'
-import Modal from '../../components/Modal'
 import RubricTable from '../../components/RubricTable'
 import ScoreSummary from '../../components/ScoreSummary'
 import Page from '../../components/Page'
@@ -43,6 +42,7 @@ import {
 } from '../../services/session'
 import { addPaper, withdrawPaper } from '../../services/paper.ts'
 import { assignReviewer, withdrawReviewer } from '../../services/reviewer.ts'
+import RubricUrlModal from './RubricUrlModal'
 
 const ISSUES_PER_PAGE = 10
 const BACK = { label: 'Back to Home', to: '/' }
@@ -325,7 +325,10 @@ export default function EditorDashboardPage() {
                   <Button
                     variant="default"
                     size="xs"
-                    disabled={!selectedAssignment}
+                    disabled={
+                      !selectedAssignment ||
+                      selectedAssignment.status === 'Completed'
+                    }
                     onClick={() => setPopup('url')}
                   >
                     Generate RubricURL
@@ -497,7 +500,6 @@ export default function EditorDashboardPage() {
         confirmLabel="Close Paper"
         onClose={close}
         onConfirm={ async ( ) => {
-          let x = selectedPaper.assignments.length
           const completedCount = selectedPaper.assignments.filter(
             (assignment) => assignment.status === 'Completed'
           ).length;
@@ -546,29 +548,12 @@ export default function EditorDashboardPage() {
           ? `Unassign ${selectedAssignment.reviewerEmail} from paper ${paperLabel}?`
           : 'No reviewer selected.'}
       </ConfirmModal>
-      <Modal
+      <RubricUrlModal
         open={popup === 'url'}
-        title={`RubricURL for ${selectedAssignment?.reviewerEmail ?? 'reviewer'}`}
+        assignment={selectedAssignment}
         onClose={close}
-      >
-        <Text mb="sm">Send both to the reviewer. The PIN is shown once.</Text>
-        <Text size="sm" fw={600}>
-          RubricURL:
-        </Text>
-        <Code block mb="sm">
-          https://raser.example/review/as_e1d3
-        </Code>
-        <Text size="sm" fw={600}>
-          PIN:
-        </Text>
-        <Code block>482915</Code>
-        <Group justify="flex-end" mt="md">
-          <Button variant="default" onClick={close}>
-            Close
-          </Button>
-          <Button>Copy</Button>
-        </Group>
-      </Modal>
+        onIssued={reload}
+      />
     </Page>
   )
 }

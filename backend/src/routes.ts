@@ -24,6 +24,7 @@ export const routes = {
   'DELETE /paper/withdraw': 'paper/withdraw',
   'POST /reviewer/assign': 'reviewer/assign',
   'DELETE /reviewer/withdraw': 'reviewer/withdraw',
+  'POST /reviewer/url': 'reviewer/url',
 } as const
 
 export type RouteKey = keyof typeof routes
