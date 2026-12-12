@@ -9,7 +9,7 @@ interface ConfirmModalProps {
   danger?: boolean
   busy?: boolean
   /** Shown under the message, e.g. a 409 from the API. The caller keeps the modal open. */
-  error?: string
+  //error?: string
   onClose: () => void
   onConfirm?: () => void | Promise<void>
   children: ReactNode
@@ -21,12 +21,12 @@ export default function ConfirmModal({
   confirmLabel,
   danger,
   busy,
-  error,
+  //error,
   onClose,
   onConfirm,
   children,
 }: ConfirmModalProps) {
-  const [newError, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
