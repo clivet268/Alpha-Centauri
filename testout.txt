@@ -1,0 +1,196 @@
+
+> alpha-centauri@0.0.0 test:api
+> npm test -w backend
+
+
+> @raser/backend@0.0.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mC:/Users/clive/Downloads/Alpha-Centauri/backend[39m
+
+ [31m❯[39m test/designer-auth.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[32m 284[2mms[22m[39m
+   [31m❯[39m Designer register + login [2m(3)[22m
+[31m     [31m×[31m registers, then logs in with the same designerId[39m[32m 81[2mms[22m[39m
+[31m     [31m×[31m 401 for a wrong password[39m[32m 68[2mms[22m[39m
+[31m     [31m×[31m 409 EMAIL_IN_USE when the email is taken[39m[32m 133[2mms[22m[39m
+ [31m❯[39m test/review-complete.test.ts [2m([22m[2m16 tests[22m[2m | [22m[31m15 failed[39m[2m)[22m[32m 47[2mms[22m[39m
+   [31m❯[39m Complete Review [2m(16)[22m
+[31m     [31m×[31m completes a fully answered review and returns score, quality and report[39m[32m 13[2mms[22m[39m
+[31m     [31m×[31m stores the result on the assignment[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m classifies quality: score >= high is High, score < low is Low, otherwise Moderate[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m returns the same report when the completed review is accessed afterwards[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m locks the answers once completed[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 409 INCOMPLETE_ANSWERS lists the unanswered questions and completes nothing[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 409 INCOMPLETE_ANSWERS lists every question, in order, when none are answered[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m can be completed after the missing answer is saved[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 409 REVIEW_COMPLETED for a review that is already completed, keeping the first result[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m 409 REVIEW_COMPLETED for a review that was seeded as completed[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m only one of two simultaneous completions wins[39m[32m 1[2mms[22m[39m
+     [32m✓[39m 400 when reviewToken is missing[32m 4[2mms[22m[39m
+[31m     [31m×[31m 400 when the pin is not a 6-digit string, and completes nothing[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 401 INVALID_PIN for a wrong PIN and completes nothing[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 404 for an unknown or malformed token[39m[32m 8[2mms[22m[39m
+[31m     [31m×[31m 404 when the paper is withdrawn or closed, or the journal is withdrawn[39m[32m 2[2mms[22m[39m
+ [31m❯[39m test/reviewer-answer.test.ts [2m([22m[2m10 tests[22m[2m | [22m[31m10 failed[39m[2m)[22m[32m 38[2mms[22m[39m
+   [31m❯[39m Update Answer [2m(10)[22m
+[31m     [31m×[31m saves an answer and returns when it was saved[39m[32m 13[2mms[22m[39m
+[31m     [31m×[31m overwrites an existing answer instead of adding a second one[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m only changes the question that was sent[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m moves a UrlIssued review to InProgress[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 400 when rating is not an integer from 1 to 5, and saves nothing[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 400 for a blank comment, a missing questionId or a bad PIN format[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 401 INVALID_PIN for a wrong PIN and saves nothing[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 404 for an unknown token[39m[32m 11[2mms[22m[39m
+[31m     [31m×[31m 404 when the question is unknown or belongs to a different rubric[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m 409 REVIEW_COMPLETED and keeps the original answer for a completed review[39m[32m 2[2mms[22m[39m
+ [31m❯[39m test/journal-withdraw.test.ts [2m([22m[2m12 tests[22m[2m | [22m[31m9 failed[39m[2m)[22m[32m 37[2mms[22m[39m
+   [31m❯[39m Withdraw Journal [2m(12)[22m
+[31m     [31m×[31m withdraws a journal whose only review is UrlIssued[39m[32m 14[2mms[22m[39m
+[31m     [31m×[31m withdraws a journal whose only review is Completed[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m withdraws a journal that has no reviews at all[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 409 REVIEWS_IN_PROGRESS and leaves the journal active[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 409 when one review is in progress even if others are completed[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m does not look at reviews that belong to another journal[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 404 for an unknown journal[39m[32m 9[2mms[22m[39m
+[31m     [31m×[31m 404 when the journal is already withdrawn, and keeps the first withdrawal time[39m[32m 2[2mms[22m[39m
+     [32m✓[39m 400 when journalId is missing or blank[32m 1[2mms[22m[39m
+     [32m✓[39m 400 when journalId is not a journal ID[32m 1[2mms[22m[39m
+     [32m✓[39m 400 for a body that is not JSON[32m 0[2mms[22m[39m
+[31m     [31m×[31m kills the journal’s reviewer links[39m[32m 1[2mms[22m[39m
+ [31m❯[39m test/reviewer-access.test.ts [2m([22m[2m8 tests[22m[2m | [22m[31m7 failed[39m[2m)[22m[32m 35[2mms[22m[39m
+   [31m❯[39m Access Rubric [2m(8)[22m
+[31m     [31m×[31m returns the paper, journal, rubric and saved answers of an in-progress review[39m[32m 14[2mms[22m[39m
+[31m     [31m×[31m moves a UrlIssued review to InProgress on first access[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m returns the score, quality and ASCII report of a completed review[39m[32m 1[2mms[22m[39m
+     [32m✓[39m 400 when reviewToken is missing[32m 3[2mms[22m[39m
+[31m     [31m×[31m 400 when the pin is not a 6-digit string[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m 401 INVALID_PIN for a wrong PIN and does not start the review[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 404 for an unknown or malformed token, even with a valid-looking PIN[39m[32m 8[2mms[22m[39m
+[31m     [31m×[31m 404 when the paper is withdrawn or closed, or the journal is withdrawn[39m[32m 1[2mms[22m[39m
+[90mstdout[2m | test/reviewer-assign-withdraw.test.ts[2m > [22m[2mAssign Reviewer[2m > [22m[2m404 when the paper does not exist
+[22m[39mReceived event:  {
+  httpMethod: [32m'POST'[39m,
+  headers: {},
+  body: [32m'{"paperId":"pp_doesnotexist","reviewerEmail":"reviewer-92172b53-3ca6-4489-bac4-4385c9ddd2bb@test.org","deadline":"2027-01-15"}'[39m
+}
+
+ [31m❯[39m test/reviewer-assign-withdraw.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m5 failed[39m[2m)[22m[32m 30[2mms[22m[39m
+   [31m❯[39m Assign Reviewer [2m(3)[22m
+[31m     [31m×[31m assigns a reviewer to a paper[39m[32m 12[2mms[22m[39m
+[31m     [31m×[31m 409 when the reviewer is already assigned to the paper[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m 404 when the paper does not exist[39m[32m 10[2mms[22m[39m
+   [31m❯[39m Withdraw Reviewer [2m(2)[22m
+[31m     [31m×[31m removes the assignment[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 404 when the assignment does not exist[39m[32m 3[2mms[22m[39m
+ [31m❯[39m test/rubric-create.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 24[2mms[22m[39m
+   [31m❯[39m Create Rubric [2m(3)[22m
+     [32m✓[39m 400 for invalid input[32m 3[2mms[22m[39m
+[31m     [31m×[31m creates a rubric[39m[32m 11[2mms[22m[39m
+[31m     [31m×[31m 401 without a designer[39m[32m 7[2mms[22m[39m
+ [31m❯[39m test/rubric-get.test.ts [2m([22m[2m2 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 23[2mms[22m[39m
+   [31m❯[39m Get Rubric [2m(2)[22m
+[31m     [31m×[31m returns an unpublished rubric with its questions[39m[32m 12[2mms[22m[39m
+[31m     [31m×[31m 404 for an unknown rubric[39m[32m 9[2mms[22m[39m
+ [31m❯[39m test/rubric-deprecate.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m5 failed[39m[2m)[22m[32m 20[2mms[22m[39m
+   [31m❯[39m Deprecate Rubric [2m(5)[22m
+[31m     [31m×[31m deprecates a rubric in favour of one published the same day[39m[32m 12[2mms[22m[39m
+[31m     [31m×[31m 400 when a rubric names itself as replacement[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m 409 NOT_PUBLISHED for an unpublished rubric[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 409 RUBRIC_NOT_PUBLISHED when the replacement is unpublished[39m[32m 1[2mms[22m[39m
+[31m     [31m×[31m 409 REPLACEMENT_NOT_NEWER when the replacement was published earlier[39m[32m 2[2mms[22m[39m
+ [31m❯[39m test/rubric-delete.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[32m 18[2mms[22m[39m
+   [31m❯[39m Delete Rubric [2m(4)[22m
+[31m     [31m×[31m deletes an unpublished rubric and its questions[39m[32m 12[2mms[22m[39m
+[31m     [31m×[31m 400 when rubricId is missing[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m 404 for an unknown rubric[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 409 RUBRIC_PUBLISHED for a published rubric[39m[32m 2[2mms[22m[39m
+ [31m❯[39m test/rubric-duplicate.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[32m 18[2mms[22m[39m
+   [31m❯[39m Duplicate Rubric [2m(3)[22m
+[31m     [31m×[31m copies a published rubric into a new unpublished one[39m[32m 13[2mms[22m[39m
+[31m     [31m×[31m uses the given name[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m 404 for an unknown rubric[39m[32m 1[2mms[22m[39m
+ [31m❯[39m test/paper-withdraw.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[32m 18[2mms[22m[39m
+   [31m❯[39m Withdraw Paper [2m(3)[22m
+[31m     [31m×[31m withdraws a paper with no reviewers[39m[32m 13[2mms[22m[39m
+[31m     [31m×[31m 409 REVIEWERS_ASSIGNED when the paper has a reviewer[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m 404 when the paper does not exist or is already withdrawn[39m[32m 1[2mms[22m[39m
+ [31m❯[39m test/rubric-view.test.ts [2m([22m[2m2 tests[22m[2m | [22m[33m2 skipped[39m[2m)[22m[32m 15[2mms[22m[39m
+   [31m❯[39m View Rubric [2m(2)[22m
+     [2m[90m↓[39m[22m returns a published rubric
+     [2m[90m↓[39m[22m 404 for an unpublished rubric
+ [31m❯[39m test/rubric-publish.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[32m 18[2mms[22m[39m
+   [31m❯[39m Publish Rubric [2m(3)[22m
+[31m     [31m×[31m publishes a complete rubric and records the date[39m[32m 12[2mms[22m[39m
+[31m     [31m×[31m 409 RUBRIC_INCOMPLETE without thresholds or a question in every section[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m 409 RUBRIC_FROZEN and keeps the original date when already published[39m[32m 1[2mms[22m[39m
+ [31m❯[39m test/issue-create.test.ts [2m([22m[2m2 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 18[2mms[22m[39m
+   [31m❯[39m Create Issue [2m(2)[22m
+     [32m✓[39m 400 for invalid input[32m 4[2mms[22m[39m
+[31m     [31m×[31m creates an issue, then 409 on duplicate[39m[32m 12[2mms[22m[39m
+ [31m❯[39m test/rubric-question-add.test.ts [2m([22m[2m8 tests[22m[2m | [22m[31m8 failed[39m[2m)[22m[32m 16[2mms[22m[39m
+   [31m❯[39m Add Question [2m(8)[22m
+[31m     [31m×[31m adds questions in order within a section[39m[32m 12[2mms[22m[39m
+[31m     [31m×[31m 400 when rubricId is missing[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 400 for an invalid section[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 400 for blank text[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 400 for extra explanation keys[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 400 for a missing explanation[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 404 for an unknown rubric[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 409 RUBRIC_FROZEN for a published rubric[39m[32m 0[2mms[22m[39m
+ [31m❯[39m test/rubric-question-edit.test.ts [2m([22m[2m8 tests[22m[2m | [22m[31m8 failed[39m[2m)[22m[32m 16[2mms[22m[39m
+   [31m❯[39m Edit Question [2m(8)[22m
+[31m     [31m×[31m updates one explanation and keeps the rest[39m[32m 12[2mms[22m[39m
+[31m     [31m×[31m updates the text[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 400 for an invalid questionId[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 400 for blank text[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 400 for an invalid explanation key[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 400 when nothing is sent to change[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 404 for a question in another rubric[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 409 RUBRIC_FROZEN for a published rubric[39m[32m 0[2mms[22m[39m
+ [31m❯[39m test/paper-close.test.ts [2m([22m[2m2 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 16[2mms[22m[39m
+   [31m❯[39m Close Paper [2m(2)[22m
+[31m     [31m×[31m closes a paper whose reviews are all completed and removes its assignments and answers[39m[32m 12[2mms[22m[39m
+[31m     [31m×[31m 409 REVIEWS_INCOMPLETE while a review is not completed[39m[32m 2[2mms[22m[39m
+ [31m❯[39m test/reviewer-url.test.ts [2m([22m[2m2 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 16[2mms[22m[39m
+   [31m❯[39m Generate Review URL [2m(2)[22m
+[31m     [31m×[31m issues a token URL and PIN, stores only the PIN hash, and marks the review UrlIssued[39m[32m 12[2mms[22m[39m
+[31m     [31m×[31m 409 when the review is already completed[39m[32m 2[2mms[22m[39m
+ [31m❯[39m test/rubric-edit.test.ts [2m([22m[2m8 tests[22m[2m | [22m[31m8 failed[39m[2m)[22m[32m 16[2mms[22m[39m
+   [31m❯[39m Edit Rubric [2m(8)[22m
+[31m     [31m×[31m updates the name and thresholds[39m[32m 12[2mms[22m[39m
+[31m     [31m×[31m keeps fields that were not sent[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 400 when rubricId is missing[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 400 for a blank name[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 400 for an invalid threshold[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 404 for an unknown rubric[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 409 RUBRIC_FROZEN for a published rubric[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 409 LOW_ABOVE_HIGH against the stored threshold[39m[32m 0[2mms[22m[39m
+ [31m❯[39m test/review-read.test.ts [2m([22m[2m2 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 16[2mms[22m[39m
+   [31m❯[39m Read Review [2m(2)[22m
+[31m     [31m×[31m returns the completed review with its answers and rubric[39m[32m 13[2mms[22m[39m
+[31m     [31m×[31m 409 when the review is not completed[39m[32m 2[2mms[22m[39m
+ [31m❯[39m test/rubric-list.test.ts [2m([22m[2m4 tests[22m[2m | [22m[33m4 skipped[39m[2m)[22m[32m 15[2mms[22m[39m
+   [31m❯[39m List Rubrics [2m(4)[22m
+     [2m[90m↓[39m[22m lists rubrics newest first with state and question counts
+     [2m[90m↓[39m[22m lists unpublished rubrics last
+     [2m[90m↓[39m[22m pages with limit and offset
+     [2m[90m↓[39m[22m 400 for an out-of-range limit
+ [31m❯[39m test/rubric-question-delete.test.ts [2m([22m[2m6 tests[22m[2m | [22m[31m6 failed[39m[2m)[22m[32m 16[2mms[22m[39m
+   [31m❯[39m Delete Question [2m(6)[22m
+[31m     [31m×[31m deletes a question[39m[32m 13[2mms[22m[39m
+[31m     [31m×[31m 400 when rubricId is missing[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 400 for an invalid questionId[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 404 for an unknown rubric[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 404 for a question in another rubric[39m[32m 0[2mms[22m[39m
+[31m     [31m×[31m 409 RUBRIC_FROZEN for a published rubric[39m[32m 0[2mms[22m[39m
+
+[2m Test Files [22m [1m[31m23 failed[39m[22m[90m (23)[39m
+[2m      Tests [22m [1m[31m108 failed[39m[22m[2m | [22m[1m[32m7 passed[39m[22m[2m | [22m[33m6 skipped[39m[90m (121)[39m
+[2m   Start at [22m 20:27:50
+[2m   Duration [22m 10.03s[2m (import 82%, tests 12%, transform 3%, worker 3%, environment 1%)[22m
+
+[2m     Import [22m [33m61 modules were evaluated 90 times[39m[2m · 5.24s total, 82% of tracked time[22m
+[2m            [22m [2m~1.69s faster with [22m[33misolate: false[39m[2m — shared modules are evaluated once per worker instead of once per file[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-isolation[22m
+

@@ -87,6 +87,14 @@ export interface LoginJournalResult {
 export const loginJournal = (body: LoginJournalBody) =>
   api.post<LoginJournalResult>('/journal/login', body)
 
+export interface WithdrawJournalResult {
+  journalId: string
+  withdrawnAt: string
+}
+
+export const withdrawJournal = (journalId: string) =>
+  api.post<WithdrawJournalResult>('/journal/withdraw', { journalId })
+
 // RubricTable renders the app-wide Question shape (explanations as an array ordered
 // 5..1, plus position/rubricId/updatedAt). The API returns explanations keyed by
 // rating and already ordered by section then position, so convert here.

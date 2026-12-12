@@ -13,6 +13,7 @@ import { ApiError } from '../../services/api.ts'
 import { getStoredReviewCredentials } from '../../services/reviewSession.ts'
 import {
   accessReview,
+  completeReview,
   saveAnswer,
   toTableAnswers,
   toTableQuestions,
@@ -35,6 +36,10 @@ export default function ReviewerReviewPage() {
   const [status, setStatus] = useState<{ text: string; error?: boolean }>()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  // Bump to refetch the review (after completing it).
+  const [reloads, setReloads] = useState(0)
+  const [completing, setCompleting] = useState(false)
+  const [completeError, setCompleteError] = useState<string>()
 
   useEffect(() => {
     if (!creds) {
@@ -60,7 +65,7 @@ export default function ReviewerReviewPage() {
     return () => {
       cancelled = true
     }
-  }, [creds, navigate])
+  }, [creds, navigate, reloads])
 
   const review = load.phase === 'ready' ? load.review : null
   const tableQuestions = useMemo(
@@ -137,6 +142,40 @@ export default function ReviewerReviewPage() {
       })
     } finally {
       setSavingId(null)
+    }
+  }
+
+  async function handleComplete() {
+    if (!creds || completing) return
+    setCompleting(true)
+    setCompleteError(undefined)
+    try {
+      await completeReview(creds)
+      setConfirmOpen(false)
+      setStatus({ text: 'Review completed.' })
+      setReloads((n) => n + 1) // refetch: final score, quality and report appear
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'REVIEW_COMPLETED') {
+        // Completed elsewhere (another tab): just show the completed review.
+        setConfirmOpen(false)
+        setReloads((n) => n + 1)
+      } else if (e instanceof ApiError && e.code === 'INCOMPLETE_ANSWERS') {
+        const missing = (e.details ?? [])
+          .map((d) => questionNumber.get((d as { field: string }).field))
+          .filter((n): n is number => n !== undefined)
+          .sort((a, b) => a - b)
+        setCompleteError(
+          missing.length > 0
+            ? `${e.message} Missing: question ${missing.join(', ')}.`
+            : e.message,
+        )
+      } else {
+        setCompleteError(
+          e instanceof ApiError ? e.message : 'Could not complete the review.',
+        )
+      }
+    } finally {
+      setCompleting(false)
     }
   }
 
@@ -255,14 +294,17 @@ export default function ReviewerReviewPage() {
         </Paper>
       </form>
 
-      {/* TODO(complete-review): confirming should call completeReview(creds) from services/reviews.ts
-          (POST /review/complete), handle 409 INCOMPLETE_ANSWERS (details = unanswered question ids),
-          then reload so the report and final score appear. Not wired yet. */}
       <ConfirmModal
         open={confirmOpen}
         title="Complete Review"
         confirmLabel="Confirm Complete"
-        onClose={() => setConfirmOpen(false)}
+        busy={completing}
+        error={completeError}
+        onClose={() => {
+          setConfirmOpen(false)
+          setCompleteError(undefined)
+        }}
+        onConfirm={handleComplete}
       >
         All questions need a score and a comment.
         <br />
