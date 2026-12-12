@@ -8,16 +8,45 @@ Alpha Centauri group project for WPI 509 Design of Software Systems
 
 ## Iteration 1 use cases
 
-| Use Cases | Assigned To | Status |
-| :--- | :---: | ---: |
-| Create Rubric | Ryan | ✅ Done |
-| Delete Rubric | Ryan | ✅ Done |
-| Register Journal | Clive | ✅ Done |
-| Show Journal Dashboard | Clive | ✅ Done |
-| Create Issue | AJ | ❌ Not done |
-| Add Paper | AJ | ❌ Not done |
-| Publish Rubric | Lucky | ✅ Done |
-| Deprecate Rubric | Lucky | ✅ Done |
+| SN | Use Cases | Assigned To | Status |
+| :---: | :--- | :---: | ---: |
+| 1 | Create Rubric | Ryan | ✅ Done |
+| 2 | Delete Rubric | Ryan | ✅ Done |
+| 3 | Register Journal | Clive | ✅ Done |
+| 4 | Show Journal Dashboard | Clive | ✅ Done |
+| 5 | Create Issue | AJ | ✅ Done |
+| 6 | Add Paper | AJ | ✅ Done |
+| 7 | Publish Rubric | Lucky | ✅ Done |
+| 8 | Deprecate Rubric | Lucky | ✅ Done |
+
+## Iteration 2 use cases
+
+| SN | Use Cases | Assigned To | Status |
+| :---: | :--- | :---: | ---: |
+| 9 | List Rubrics | Lucky | ✅ Done |
+| 10 | View Rubric | Lucky | ✅ Done |
+| 11 | Duplicate Rubric | Lucky | ✅ Done |
+| 12 | Edit Rubric | Ryan | ✅ Done |
+| 13 | Add Question | Ryan | ✅ Done |
+| 14 | Delete Question | Ryan | ✅ Done |
+| 15 | Edit Question | Ryan | ✅ Done |
+| 16 | Access Rubric | Clive | ✅ Done |
+| 17 | Update Answer | Clive | ✅ Done |
+| 18 | Delete Issue | AJ | ✅ Done |
+
+## Iteration 3 use cases
+
+| SN | Use Cases | Assigned To | Status |
+| :---: | :--- | :---: | ---: |
+| 19 | Assign Reviewer | AJ | ✅ Done |
+| 20 | Unassign Reviewer | AJ | ✅ Done |
+| 21 | Close Paper | AJ | ✅ Done |
+| 22 | Withdraw Paper | AJ | ✅ Done |
+| 23 | Generate RubricURL | Lucky | ✅ Done |
+| 24 | Read Review | Lucky | ✅ Done |
+| 25 | Withdraw Journal | Clive |  |
+| 26 | Complete Review | Clive |  |
+
 
 ### Demo Videos
 
@@ -27,16 +56,33 @@ Use cases demo videos are in `demo/` directory.
 
 - Homepage - https://dev.dkypn84dd07cn.amplifyapp.com
 - API - https://tu36tsfmjd.execute-api.us-east-2.amazonaws.com/dev
-- Rubric Designer View (after login) - https://dev.dkypn84dd07cn.amplifyapp.com/designer/rubric
+- Rubric Designer View - https://dev.dkypn84dd07cn.amplifyapp.com/designer/rubric
 - Journal Dashboard - https://dev.dkypn84dd07cn.amplifyapp.com/editor/dashboard
+- Reviewer Access - https://dev.dkypn84dd07cn.amplifyapp.com/review
 
 ### Login Credentials
+
+You can either register a new Rubric Designer or use the following Login credentials for existing designer:
+
+- Email: designer2@rubric.com
+- Password: password123
+
 
 You can either register a new Journal or use the following Login credentials for existing journal:
 
 - Email: editor1@journal.com
 - Password: password123
 
+### Reviewer access credentials
+
+You can use following token or generate as a Journal Editor by clicking on "Generate RubricURL" button in the Journal Dashboard.
+
+| RubricURL token | PIN    | State      |
+| :---            | :---:  | :---       |
+| rvProg000001    | 042817 | InProgress |
+| rvFresh00001    | 135790 | UrlIssued  |
+| rvDone000001    | 246810 | Completed  |
+| rvWdrn000001    | 111111 | Withdrawn  |
 
 ## Local Setup
 

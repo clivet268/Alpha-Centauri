@@ -1,3 +1,4 @@
+import { Button, Group, Text } from '@mantine/core'
 import type { ReactNode } from 'react'
 import Modal from './Modal'
 
@@ -6,7 +7,9 @@ interface ConfirmModalProps {
   title: string
   confirmLabel: string
   danger?: boolean
+  busy?: boolean
   onClose: () => void
+  onConfirm?: () => void | Promise<void>
   children: ReactNode
 }
 
@@ -15,20 +18,26 @@ export default function ConfirmModal({
   title,
   confirmLabel,
   danger,
+  busy,
   onClose,
+  onConfirm,
   children,
 }: ConfirmModalProps) {
   return (
     <Modal open={open} title={title} onClose={onClose}>
-      <p>{children}</p>
-      <div className="actions">
-        <button type="button" onClick={onClose}>
+      <Text>{children}</Text>
+      <Group justify="flex-end" mt="md">
+        <Button variant="default" onClick={onClose}>
           Cancel
-        </button>
-        <button type="button" className={danger ? 'danger' : undefined}>
+        </Button>
+        <Button
+          color={danger ? 'red' : undefined}
+          loading={busy}
+          onClick={onConfirm}
+        >
           {confirmLabel}
-        </button>
-      </div>
+        </Button>
+      </Group>
     </Modal>
   )
 }

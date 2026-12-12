@@ -138,8 +138,8 @@ export const handler = handle(async (event): Promise<DashboardResponse> => {
       [journal.rubric_id],
     ),
 
-    // One page of issues, newest first, with papers -> assignments nested.
-    // Withdrawn papers are hidden (a paper can only be withdrawn while it has no reviewers).
+    // One page of issues, newest first, with paper -> assignments nested.
+    // Withdrawn paper are hidden (a paper can only be withdrawn while it has no reviewers).
     query<{
       issue_id: string
       volume: number
@@ -171,7 +171,7 @@ export const handler = handle(async (event): Promise<DashboardResponse> => {
                     ), '[]'::json)
                   ) ORDER BY p.title, p.paper_id)
                 FROM paper p
-                WHERE p.issue_id = i.issue_id AND p.withdrawn_at IS NULL
+                WHERE p.issue_id = i.issue_id AND p.withdrawn_at IS NULL AND p.closed_at IS NULL
               ), '[]'::json) AS papers
        FROM page i
        ORDER BY i.volume DESC, i.number DESC`,

@@ -1,28 +1,51 @@
-import { useEffect, useState } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import {
+  Accordion,
+  Alert,
+  Badge as CountBadge,
+  Button,
+  Code,
+  Divider,
+  Grid,
+  Group,
+  Pagination,
+  Paper,
+  ScrollArea,
+  Stack,
+  Text,
+  Title,
+} from '@mantine/core'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
 import ConfirmModal from '../../components/ConfirmModal'
 import FormModal from '../../components/FormModal'
+import Badge from '../../components/Badge'
+import LogoutButton from '../../components/LogoutButton'
 import ListTable from '../../components/ListTable'
-import Modal from '../../components/Modal'
 import RubricTable from '../../components/RubricTable'
 import ScoreSummary from '../../components/ScoreSummary'
-import TitleBar from '../../components/TitleBar'
+import Page from '../../components/Page'
+import PageHeader from '../../components/PageHeader'
 import { ApiError } from '../../services/api'
 import {
   getDashboard,
   toRubricQuestions,
   type Dashboard,
+  type DashboardAssignment,
   type DashboardIssue,
-  type DashboardRubric,
+  type DashboardPaper,
 } from '../../services/journals'
+import { createIssue, deleteIssue } from '../../services/issue'
 import {
   clearStoredJournalId,
   getStoredJournalId,
   setStoredJournalId,
 } from '../../services/session'
-import PaperList from './PaperList'
+import { addPaper, closePaper, withdrawPaper } from '../../services/paper.ts'
+import { assignReviewer, withdrawReviewer } from '../../services/reviewer.ts'
+import RubricUrlModal from './RubricUrlModal'
 
 const ISSUES_PER_PAGE = 10
+const BACK = { label: 'Back to Home', to: '/' }
 const MAX_RATING = 5
 
 type Popup =
@@ -36,225 +59,167 @@ type Popup =
   | 'url'
   | null
 
-type Load =
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'loaded'; data: Dashboard }
-
-// `notice` is set when a background refresh failed but we still have the last good data.
+// Outcome of the latest finished request.
 interface Result {
-  key: string
-  journalId: string
-  load: Load
-  notice?: string
-}
-
-const requestKey = (journalId: string, offset: number, reloads: number) =>
-  `${journalId}:${offset}:${reloads}`
-
-function errorMessage(err: unknown): string {
-  return err instanceof ApiError ? err.message : 'Could not load dashboard.'
+  data?: Dashboard
+  error?: string
 }
 
 export default function EditorDashboardPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  // ?journalId=... wins (handy until Login exists); otherwise the journal
-  // remembered from registration.
-  const journalId = searchParams.get('journalId') ?? getStoredJournalId()
+  // RequireEditor only renders this page when one of these is set.
+  const journalId = (searchParams.get('journalId') ?? getStoredJournalId())!
 
-  const [issuePage, setIssuePage] = useState(1)
-  const offset = (issuePage - 1) * ISSUES_PER_PAGE
   // Bump to refetch. Call reload() after any action that changes journal data.
   const [reloads, setReloads] = useState(0)
   const reload = () => setReloads((n) => n + 1)
 
   const [result, setResult] = useState<Result>()
-  const [selectedRubricId, setSelectedRubricId] = useState<string>()
+  const [issuePage, setIssuePage] = useState(1)
   const [selectedIssueId, setSelectedIssueId] = useState<string>()
   const [selectedPaperId, setSelectedPaperId] = useState<string>()
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>()
+  //const [isDeleting, setIsDeleting] = useState(false)
   const [popup, setPopup] = useState<Popup>(null)
   const close = () => setPopup(null)
 
-  // Only data for the current journal is ever shown, but data from the previous
-  // page/refresh stays on screen while the next request is in flight.
-  const current = result?.journalId === journalId ? result : undefined
-  const load: Load = current?.load ?? { status: 'loading' }
-  const notice = current?.notice
-  const refreshing =
-    !!journalId && result?.key !== requestKey(journalId, offset, reloads)
+  const data = result?.data
+  const error = result?.error
+
+  // If issues disappear and the requested page no longer exists, show the last one.
+  const totalPages = data
+    ? Math.max(1, Math.ceil(data.page.totalCount / data.page.limit))
+    : Infinity
+  const currentPage = Math.min(issuePage, totalPages)
+  const offset = (currentPage - 1) * ISSUES_PER_PAGE
 
   useEffect(() => {
-    if (journalId) setStoredJournalId(journalId)
+    setStoredJournalId(journalId)
   }, [journalId])
 
   useEffect(() => {
-    if (!journalId) return
-    const key = requestKey(journalId, offset, reloads)
-    let stale = false
     getDashboard(journalId, ISSUES_PER_PAGE, offset)
-      .then((data) => {
-        if (!stale) {
-          setResult({ key, journalId, load: { status: 'loaded', data } })
-        }
-      })
-      .catch((err: unknown) => {
-        if (stale) return
-        const message = errorMessage(err)
-        setResult((prev) =>
-          prev?.journalId === journalId && prev.load.status === 'loaded'
-            ? { ...prev, key, notice: message }
-            : { key, journalId, load: { status: 'error', message } },
-        )
-      })
-    return () => {
-      stale = true
-    }
+      .then((data) => setResult({ data }))
+      .catch((err: unknown) =>
+        setResult({
+          error:
+            err instanceof ApiError ? err.message : 'Could not load dashboard.',
+        }),
+      )
   }, [journalId, offset, reloads])
 
-  // Reviewers complete assignments elsewhere, so catch up when the editor comes back.
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') setReloads((n) => n + 1)
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [])
-
-  // If issues disappear and the current page no longer exists, step back.
-  const loadedData = load.status === 'loaded' ? load.data : undefined
-  useEffect(() => {
-    if (!loadedData) return
-    const last = Math.max(
-      1,
-      Math.ceil(loadedData.page.totalCount / loadedData.page.limit),
-    )
-    if (issuePage > last) setIssuePage(last)
-  }, [loadedData, issuePage])
-
-  if (!journalId) return <Navigate to="/editor/login" replace />
-
-  if (load.status === 'loading') {
-    // The first request can take ~20s while the Aurora cluster resumes.
-    return <p className="rubric-editor-status">Loading dashboard...</p>
-  }
-  if (load.status === 'error') {
+  if (!data && !error) {
     return (
-      <div className="page">
-        <p className="rubric-editor-status error-text" role="alert">
-          {load.message}
-        </p>
-        <div className="actions">
-          <button type="button" onClick={reload}>
+      <Page width="wide">
+        <PageHeader back={BACK} title="Loading dashboard..." />
+      </Page>
+    )
+  }
+  if (!data) {
+    return (
+      <Page width="wide">
+        <PageHeader back={BACK} title="Journal dashboard" />
+        <Alert color="red" role="alert">
+          {error}
+        </Alert>
+        <Group justify="flex-end" mt="sm">
+          <Button variant="default" onClick={reload}>
             Try Again
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="default"
             onClick={() => {
               clearStoredJournalId()
               navigate('/editor/login')
             }}
           >
             Back to Login
-          </button>
-        </div>
-      </div>
+          </Button>
+        </Group>
+      </Page>
     )
   }
 
-  const { journal, rubrics, issues, page } = load.data
+  const { journal, rubrics, issues, page } = data
 
   // Selections fall back to the first row, so a refresh or page change never leaves
   // a selection pointing at something that is no longer there.
-  const selectedRubric: DashboardRubric | undefined =
-    rubrics.find((r) => r.rubricId === selectedRubricId) ?? rubrics[0]
   const selectedIssue: DashboardIssue | undefined =
     issues.find((i) => i.issueId === selectedIssueId) ?? issues[0]
   const papers = selectedIssue?.papers ?? []
   const selectedPaper =
     papers.find((p) => p.paperId === selectedPaperId) ?? papers[0]
+  const assignments = selectedPaper?.assignments ?? []
   const selectedAssignment =
-    selectedPaper?.assignments.find(
-      (a) => a.assignmentId === selectedAssignmentId,
-    ) ?? selectedPaper?.assignments[0]
+    assignments.find((a) => a.assignmentId === selectedAssignmentId) ??
+    assignments[0]
 
-  const questions = selectedRubric ? toRubricQuestions(selectedRubric) : []
   const shownPage = Math.floor(page.offset / page.limit) + 1
-  const totalPages = Math.max(1, Math.ceil(page.totalCount / page.limit))
 
-  const issueLabel = selectedIssue
-    ? `${selectedIssue.issueId} (Vol ${selectedIssue.volume}, No ${selectedIssue.number})`
+  const issueLabel: string = selectedIssue
+    ? `Vol ${selectedIssue.volume}, No ${selectedIssue.number}`
     : '(no issue selected)'
   const paperLabel = selectedPaper
-    ? `${selectedPaper.paperId} (${selectedPaper.title})`
+    ? `“${selectedPaper.title}”`
     : '(no paper selected)'
 
   return (
-    <div className="page">
+    <Page width="wide">
       {/* auth on important actions? if im reading the payloads right -268 */}
-      <TitleBar
-        left={
+      <PageHeader
+        back={BACK}
+        title={journal.name}
+        meta={
           <>
-            <button type="button" onClick={() => navigate('/')}>
-              Back to Home
-            </button>
-            <span>{journal.name}</span>
-            <span>{journal.journalId}</span>
+            Journal Editor Dashboard &middot; <Code>{journal.journalId}</Code>
           </>
         }
-        title="Journal Editor Dashboard"
         right={
           <>
-            <button type="button" onClick={reload} disabled={refreshing}>
-              {refreshing ? 'Refreshing...' : 'Refresh'}
-            </button>
-            <button type="button" className="danger">
-              Unregister Current Journal
-            </button>
+            <Button variant="default" onClick={reload}>
+              Refresh
+            </Button>
+            <Button color="red">Unregister Journal</Button>
+            <LogoutButton role="editor" />
           </>
         }
       />
-      {notice && (
-        <div className="error-text" role="alert">
-          Could not refresh: {notice} Showing the last loaded data.
-        </div>
-      )}
 
-      <div className="dashspace">
-        <div className="dashpanel">
-          <div className="panel-title">List of Rubrics in Journal</div>
-          <div className="listbox">
-            <ListTable<DashboardRubric>
-              className="rubric-list"
-              rows={rubrics}
-              selectedRows={
-                selectedRubric ? [rubrics.indexOf(selectedRubric)] : []
-              }
-              onRowClick={(r) => setSelectedRubricId(r.rubricId)}
-              columns={[
-                { header: 'Rubric ID', render: (r) => r.rubricId },
-                { header: 'Name', render: (r) => r.name },
-                { header: 'State', render: (r) => r.state },
-                {
-                  header: 'ReplacementId',
-                  render: (r) => r.replacementRubricId,
-                },
-                { header: 'Publishdate', render: (r) => r.publishDate },
-              ]}
-            />
-          </div>
-          <div className="hint">
-            {rubrics.length} {rubrics.length === 1 ? 'rubric' : 'rubrics'}
-          </div>
-        </div>
-
-        <div className="dashpanel">
-          <div className="panel-title">List of Issues in Journal</div>
-          <div className="listbox">
+      <Grid mb="md" align="flex-start">
+        <Grid.Col span={{ base: 12, lg: 4 }}>
+          <Panel
+            title="Issues"
+            count={page.totalCount}
+            action={
+              <Button size="xs" onClick={() => setPopup('createIssue')}>
+                New Issue
+              </Button>
+            }
+            scroll
+            footer={
+              <>
+                <Pagination
+                  size="sm"
+                  siblings={0}
+                  total={totalPages}
+                  value={shownPage}
+                  onChange={setIssuePage}
+                />
+                <Button
+                  color="red"
+                  size="xs"
+                  disabled={!selectedIssue}
+                  onClick={() => setPopup('deleteIssue')}
+                >
+                  Delete Issue
+                </Button>
+              </>
+            }
+          >
             <ListTable<DashboardIssue>
-              className="issue-list"
               rows={issues}
+              empty="No issues yet."
               selectedRows={
                 selectedIssue ? [issues.indexOf(selectedIssue)] : []
               }
@@ -264,127 +229,214 @@ export default function EditorDashboardPage() {
                 setSelectedAssignmentId(undefined)
               }}
               columns={[
-                { header: 'Issue ID', render: (i) => i.issueId },
-                { header: 'Volume', render: (i) => i.volume },
-                { header: 'Number', render: (i) => i.number },
+                {
+                  header: 'Issue',
+                  render: (i) => `Vol ${i.volume}, No ${i.number}`,
+                },
+                { header: 'Papers', render: (i) => i.papers.length },
               ]}
             />
-          </div>
-          <div className="hint">
-            <button
-              type="button"
-              disabled={refreshing || issuePage <= 1}
-              onClick={() => setIssuePage(issuePage - 1)}
-            >
-              &lt;
-            </button>{' '}
-            Page {shownPage} of {totalPages} [{issues.length} of{' '}
-            {page.totalCount}]{' '}
-            <button
-              type="button"
-              disabled={refreshing || issuePage >= totalPages}
-              onClick={() => setIssuePage(issuePage + 1)}
-            >
-              &gt;
-            </button>
-          </div>
-          <div className="actionbar">
-            <button type="button" onClick={() => setPopup('createIssue')}>
-              Create Issue
-            </button>
-            <button
-              type="button"
-              className="danger"
-              onClick={() => setPopup('deleteIssue')}
-            >
-              Delete Selected Issue
-            </button>
-          </div>
-        </div>
+          </Panel>
+        </Grid.Col>
 
-        <div className="dashpanel scrollbox">
-          <RubricTable
-            mode="view"
-            questions={questions}
-            viewUrl={selectedRubric?.rubricId ?? ''}
-          />
-          <ScoreSummary
-            label="Maximum Possible Score"
-            value={MAX_RATING * questions.length}
-            legend={
+        <Grid.Col span={{ base: 12, lg: 4 }}>
+          <Panel
+            title="Papers"
+            count={papers.length}
+            action={
+              <Button
+                size="xs"
+                disabled={!selectedIssue}
+                onClick={() => setPopup('addPaper')}
+              >
+                Add Paper
+              </Button>
+            }
+            footer={
               <>
-                High &gt;= {selectedRubric?.highThreshold ?? 'Not set'} &nbsp;
-                Low &lt; {selectedRubric?.lowThreshold ?? 'Not set'} &nbsp; (in
-                between = moderate)
+                <Text size="sm" c="dimmed" truncate miw={0} flex={1}>
+                  {selectedPaper
+                    ? selectedPaper.reference
+                    : 'No paper selected'}
+                </Text>
+                <Group gap="xs">
+                  <Button
+                    variant="default"
+                    size="xs"
+                    disabled={!selectedPaper}
+                    onClick={() => setPopup('closePaper')}
+                  >
+                    Close
+                  </Button>
+                  <Button
+                    color="red"
+                    size="xs"
+                    disabled={!selectedPaper}
+                    onClick={() => setPopup('withdrawPaper')}
+                  >
+                    Withdraw
+                  </Button>
+                </Group>
               </>
             }
-          />
-        </div>
-
-        <div className="dashpanel">
-          <div className="panel-title">List of Papers in Issue</div>
-          <div className="listbox">
-            <PaperList
-              papers={papers}
-              selectedPaperId={selectedPaper?.paperId}
-              selectedAssignmentId={selectedAssignment?.assignmentId}
-              onSelectPaper={(paperId) => {
-                setSelectedPaperId(paperId)
+          >
+            <ListTable<DashboardPaper>
+              rows={papers}
+              empty={
+                selectedIssue ? 'No papers in this issue.' : 'Select an issue.'
+              }
+              selectedRows={
+                selectedPaper ? [papers.indexOf(selectedPaper)] : []
+              }
+              onRowClick={(p) => {
+                setSelectedPaperId(p.paperId)
                 setSelectedAssignmentId(undefined)
               }}
-              onSelectAssignment={(paperId, assignmentId) => {
-                setSelectedPaperId(paperId)
-                setSelectedAssignmentId(assignmentId)
-              }}
+              columns={[
+                {
+                  header: 'Paper',
+                  render: (p) => p.title,
+                },
+                {
+                  header: 'Reviewers',
+                  render: (p) => p.assignments.length,
+                },
+              ]}
             />
-          </div>
-          <div className="hint">
-            {papers.length} {papers.length === 1 ? 'paper' : 'papers'} in this
-            issue
-          </div>
-          <div className="hint">
-            Click a paper or assignment row to select it
-          </div>
-          <div className="actionbar">
-            <span>Paper:</span>
-            <button type="button" onClick={() => setPopup('addPaper')}>
-              Add Paper
-            </button>
-            <button type="button" onClick={() => setPopup('closePaper')}>
-              Close Selected Paper
-            </button>
-            <button
-              type="button"
-              className="danger"
-              onClick={() => setPopup('withdrawPaper')}
-            >
-              Withdraw Selected Paper
-            </button>
-          </div>
-          <div className="actionbar">
-            <span>Reviewer:</span>
-            <button type="button" onClick={() => setPopup('assign')}>
-              Assign Reviewer
-            </button>
-            <button type="button" onClick={() => setPopup('url')}>
-              Generate RubricURL
-            </button>
-            <button type="button" onClick={() => navigate('/editor/review')}>
-              Read Review
-            </button>
-            <button
-              type="button"
-              className="danger"
-              onClick={() => setPopup('unassign')}
-            >
-              Unassign Selected Reviewer
-            </button>
-          </div>
-        </div>
-      </div>
+          </Panel>
+        </Grid.Col>
 
-      {/* Popups. None of these call the API yet (no endpoints); once they do, call
-          reload() on success so the tables above pick up the change. */}
+        <Grid.Col span={{ base: 12, lg: 4 }}>
+          <Panel
+            title="Reviewers"
+            count={selectedPaper?.assignments.length ?? 0}
+            action={
+              <Button
+                size="xs"
+                disabled={!selectedPaper}
+                onClick={() => setPopup('assign')}
+              >
+                Assign Reviewer
+              </Button>
+            }
+            footer={
+              <>
+                <Group gap="xs">
+                  <Button
+                    variant="default"
+                    size="xs"
+                    disabled={
+                      !selectedAssignment ||
+                      selectedAssignment.status === 'Completed'
+                    }
+                    onClick={() => setPopup('url')}
+                  >
+                    Generate RubricURL
+                  </Button>
+                  <Button
+                    variant="default"
+                    size="xs"
+                    disabled={selectedAssignment?.status !== 'Completed'}
+                    onClick={() =>
+                      navigate(
+                        `/editor/review?assignmentId=${selectedAssignment.assignmentId}`,
+                      )
+                    }
+                  >
+                    Read Review
+                  </Button>
+                </Group>
+                <Button
+                  color="red"
+                  size="xs"
+                  disabled={!selectedAssignment}
+                  onClick={() => setPopup('unassign')}
+                >
+                  Unassign
+                </Button>
+              </>
+            }
+          >
+            <ListTable<DashboardAssignment>
+              rows={assignments}
+              empty={
+                selectedPaper ? 'No reviewers assigned.' : 'Select a paper.'
+              }
+              selectedRows={
+                selectedAssignment
+                  ? [assignments.indexOf(selectedAssignment)]
+                  : []
+              }
+              onRowClick={(a) => setSelectedAssignmentId(a.assignmentId)}
+              columns={[
+                {
+                  header: 'Reviewer',
+                  render: (a) => a.reviewerEmail,
+                },
+                { header: 'Deadline', render: (a) => a.deadline },
+                { header: 'Status', render: (a) => <Badge value={a.status} /> },
+              ]}
+            />
+          </Panel>
+        </Grid.Col>
+      </Grid>
+
+      <Stack component="section" gap="xs">
+        <Group gap={6}>
+          <Title order={4}>Journal rubrics</Title>
+          <CountBadge variant="light" color="gray" circle>
+            {rubrics.length}
+          </CountBadge>
+        </Group>
+        {rubrics.length === 0 && (
+          <Text size="sm" c="dimmed">
+            No rubric is linked to this journal.
+          </Text>
+        )}
+        <Accordion
+          variant="contained"
+          multiple
+          styles={{
+            item: { backgroundColor: 'var(--mantine-color-body)' },
+            control: { backgroundColor: 'transparent' },
+          }}
+        >
+          {rubrics.map((rubric, i) => {
+            const questions = toRubricQuestions(rubric)
+            return (
+              <Accordion.Item key={rubric.rubricId} value={rubric.rubricId}>
+                <Accordion.Control>
+                  <Group gap="sm">
+                    <Text size="xs" c="dimmed">
+                      {i === 0 ? 'Adopted' : 'Replacement'}
+                    </Text>
+                    <Text fw={600}>{rubric.name}</Text>
+                    <Badge value={rubric.state} />
+                  </Group>
+                </Accordion.Control>
+                <Accordion.Panel>
+                  <RubricTable
+                    mode="view"
+                    questions={questions}
+                    viewUrl={rubric.rubricId}
+                    summary={
+                      <ScoreSummary
+                        label="Maximum Possible Score"
+                        max={MAX_RATING * questions.length}
+                        low={rubric.lowThreshold}
+                        high={rubric.highThreshold}
+                      />
+                    }
+                  />
+                </Accordion.Panel>
+              </Accordion.Item>
+            )
+          })}
+        </Accordion>
+      </Stack>
+
+      {/* Popups. Only Create Issue calls the API so far; as others get endpoints,
+          call reload() on success so the tables above pick up the change. */}
       <FormModal
         open={popup === 'createIssue'}
         title="Create Issue"
@@ -393,6 +445,11 @@ export default function EditorDashboardPage() {
           { name: 'number', label: 'Number', type: 'number' },
         ]}
         onClose={close}
+        onSubmit={async ({ volume, number }) => {
+          await createIssue(journalId, Number(volume), Number(number))
+          close()
+          reload()
+        }}
       />
       <ConfirmModal
         open={popup === 'deleteIssue'}
@@ -400,17 +457,32 @@ export default function EditorDashboardPage() {
         confirmLabel="Delete"
         danger
         onClose={close}
+        onConfirm={async ( ) => {
+          try {
+            await deleteIssue(selectedIssue.issueId)
+            close()
+            reload()
+          } catch (e) {
+
+
+          }
+        }}
       >
         Delete issue {issueLabel}?
       </ConfirmModal>
       <FormModal
         open={popup === 'addPaper'}
-        title={`Add Paper to Issue ${selectedIssue?.issueId ?? ''}`}
+        title={`Add Paper to ${selectedIssue ? issueLabel : 'Issue'}`}
         fields={[
           { name: 'paperTitle', label: 'Title' },
-          { name: 'paperDoi', label: 'DOI / URL' },
+          { name: 'paperDoi', label: 'URL' },
         ]}
         onClose={close}
+        onSubmit ={async ({ paperTitle, paperDoi }) => {
+          await addPaper(selectedIssue.issueId, String(paperTitle), String(paperDoi))
+          close()
+          reload()
+        }}
       />
       <ConfirmModal
         open={popup === 'withdrawPaper'}
@@ -418,6 +490,11 @@ export default function EditorDashboardPage() {
         confirmLabel="Withdraw"
         danger
         onClose={close}
+        onConfirm={ async ( ) => {
+          await withdrawPaper( selectedPaper.paperId )
+          close()
+          reload()
+        }}
       >
         Withdraw paper {paperLabel}?
       </ConfirmModal>
@@ -426,18 +503,28 @@ export default function EditorDashboardPage() {
         title="Close Paper"
         confirmLabel="Close Paper"
         onClose={close}
+        onConfirm={ async ( ) => {
+          await closePaper(selectedPaper.paperId)
+          close()
+          reload()
+        }}
       >
         Close paper {paperLabel}? Reviewers can no longer update answers.
       </ConfirmModal>
       <FormModal
         open={popup === 'assign'}
-        title={`Assign Reviewer to Paper ${selectedPaper?.paperId ?? ''}`}
+        title={selectedPaper ? `Assign Reviewer to ${paperLabel}` : 'Assign Reviewer'}
         submitLabel="Assign"
         fields={[
           { name: 'reviewerEmail', label: 'Reviewer Email', type: 'email' },
           { name: 'deadline', label: 'Deadline', type: 'date' },
         ]}
         onClose={close}
+        onSubmit={ async ({ reviewerEmail, deadline }) => {
+          await assignReviewer( selectedPaper.paperId, reviewerEmail, deadline)
+          close()
+          reload()
+        }}
       />
       <ConfirmModal
         open={popup === 'unassign'}
@@ -445,28 +532,55 @@ export default function EditorDashboardPage() {
         confirmLabel="Unassign"
         danger
         onClose={close}
+        onConfirm={async ( ) => {
+          await withdrawReviewer( selectedAssignment.assignmentId )
+          close()
+          reload()
+        }}
       >
         {selectedAssignment
-          ? `Unassign ${selectedAssignment.reviewerEmail} (${selectedAssignment.assignmentId}) from paper ${selectedPaper?.paperId}?`
+          ? `Unassign ${selectedAssignment.reviewerEmail} from paper ${paperLabel}?`
           : 'No reviewer selected.'}
       </ConfirmModal>
-      <Modal
+      <RubricUrlModal
         open={popup === 'url'}
-        title="RubricURL for assignment as_e1d3 (rev1@uni.edu)"
+        assignment={selectedAssignment}
         onClose={close}
-      >
-        <p>Send both to the reviewer. The PIN is shown once.</p>
-        <div>RubricURL:</div>
-        <div className="pinbox">https://raser.example/review/as_e1d3</div>
-        <div>PIN:</div>
-        <div className="pinbox">482915</div>
-        <div className="actions">
-          <button type="button" onClick={close}>
-            Close
-          </button>
-          <button type="button">Copy</button>
-        </div>
-      </Modal>
-    </div>
+        onIssued={reload}
+      />
+    </Page>
+  )
+}
+
+interface PanelProps {
+  title: string
+  count: number
+  action: ReactNode
+  footer: ReactNode
+  scroll?: boolean
+  children: ReactNode
+}
+
+function Panel({ title, count, action, footer, scroll, children }: PanelProps) {
+  return (
+    <Paper withBorder>
+      <Group justify="space-between" px="md" py="sm">
+        <Group gap={6}>
+          <Title order={4}>{title}</Title>
+          <CountBadge variant="light" color="gray" circle>
+            {count}
+          </CountBadge>
+        </Group>
+        {action}
+      </Group>
+      <Divider />
+      <ScrollArea.Autosize mah={scroll ? '50vh' : undefined} mih={300}>
+        {children}
+      </ScrollArea.Autosize>
+      <Divider />
+      <Group justify="space-between" wrap="wrap" gap="xs" px="md" py="sm">
+        {footer}
+      </Group>
+    </Paper>
   )
 }

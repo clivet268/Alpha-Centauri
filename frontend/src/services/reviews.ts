@@ -86,4 +86,29 @@ export function toTableQuestions(questions: Question[]): TableQuestion[] {
 }
 
 export const toTableAnswers = (answers: ReviewAnswer[]): Answer[] =>
-  answers.map((a) => ({ assignmentId: '', questionId: a.questionId, rating: a.rating, text: a.text, savedAt: '' }))
+  answers.map((a) => ({
+    assignmentId: '',
+    questionId: a.questionId,
+    rating: a.rating,
+    text: a.text,
+    savedAt: '',
+  }))
+
+export interface ReadReview {
+  completedAt: string
+  totalScore: number
+  quality: QualityClass
+  answers: ReviewAnswer[]
+  reviewerEmail: string
+  paper: { paperId: string; title: string; reference: string }
+  rubric: {
+    rubricId: string
+    name: string
+    lowThreshold: number | null
+    highThreshold: number | null
+    questions: Question[]
+  }
+}
+
+export const readReview = (assignmentId: string) =>
+  api.get<ReadReview>('/review/read', { params: { assignmentId } })

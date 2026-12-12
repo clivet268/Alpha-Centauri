@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { Modal as MantineModal } from '@mantine/core'
+import type { ReactNode } from 'react'
 
 interface ModalProps {
   open: boolean
@@ -8,19 +9,9 @@ interface ModalProps {
 }
 
 export default function Modal({ open, title, onClose, children }: ModalProps) {
-  const ref = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    if (!open && dialog.open) dialog.close()
-  }, [open])
-
   return (
-    <dialog ref={ref} className="popup" onClose={onClose}>
-      <div className="popup-title">{title}</div>
+    <MantineModal opened={open} title={title} onClose={onClose} centered>
       {children}
-    </dialog>
+    </MantineModal>
   )
 }

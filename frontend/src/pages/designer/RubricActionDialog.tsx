@@ -1,5 +1,6 @@
+import { Alert, Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useState, type FormEvent } from 'react'
-import Dialog from '../../components/Dialog.tsx'
+import Modal from '../../components/Modal.tsx'
 import {
   deleteRubric,
   deprecateRubric,
@@ -62,62 +63,65 @@ function RubricActionDialog({ rubric, action, onDone, onCancel }: Props) {
   }
 
   return (
-    <Dialog
+    <Modal
+      open
       title={TITLES[action]}
       onClose={() => {
         if (!busy) onCancel()
       }}
     >
       <form onSubmit={submit}>
-        {action === 'publish' && (
-          <p>
-            Publish "{rubric.name}”? Published rubrics cannot be edited or
-            deleted.
-          </p>
-        )}
-        {action === 'delete' && (
-          <p>
-            Delete "{rubric.name}” ({rubric.rubricId}) and all its questions?
-            This cannot be undone.
-          </p>
-        )}
-        {action === 'deprecate' && (
-          <>
-            <p>
-              Deprecate "{rubric.name}”? Users will be told to use the
-              replacement. This cannot be undone.
-            </p>
-            <label>
-              Replacement rubric ID
-              <input
+        <Stack gap="sm">
+          {action === 'publish' && (
+            <Text>
+              Publish &ldquo;{rubric.name}&rdquo;? Published rubrics cannot be
+              edited or deleted.
+            </Text>
+          )}
+          {action === 'delete' && (
+            <Text>
+              Delete "{rubric.name}"and all its
+              questions? This cannot be undone.
+            </Text>
+          )}
+          {action === 'deprecate' && (
+            <>
+              <Text>
+                Deprecate &ldquo;{rubric.name}&rdquo;? Users will be told to use
+                the replacement. This cannot be undone.
+              </Text>
+              <TextInput
+                label="Replacement rubric ID"
                 value={replacementRubricId}
-                onChange={(event) => setReplacementRubricId(event.target.value)}
+                onChange={(event) =>
+                  setReplacementRubricId(event.currentTarget.value)
+                }
                 placeholder="Enter replacement rubric ID"
                 required
-                autoFocus
+                data-autofocus
               />
-            </label>
-          </>
-        )}
-        {error && (
-          <p className="dialog-error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="dialog-actions">
-          <button type="button" onClick={onCancel} disabled={busy}>
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className={action === 'delete' ? 'danger' : undefined}
-            disabled={busy}
-          >
-            {SUBMIT_LABELS[action]}
-          </button>
-        </div>
+            </>
+          )}
+          {error && (
+            <Alert color="red" role="alert">
+              {error}
+            </Alert>
+          )}
+          <Group justify="flex-end">
+            <Button variant="default" onClick={onCancel} disabled={busy}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              color={action === 'delete' ? 'red' : undefined}
+              loading={busy}
+            >
+              {SUBMIT_LABELS[action]}
+            </Button>
+          </Group>
+        </Stack>
       </form>
-    </Dialog>
+    </Modal>
   )
 }
 

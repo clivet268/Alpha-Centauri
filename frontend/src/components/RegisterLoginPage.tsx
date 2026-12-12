@@ -1,5 +1,5 @@
+import { Paper, Tabs } from '@mantine/core'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 import { ApiError } from '../services/api'
 import { AuthCard } from './AuthForms'
 import {
@@ -9,11 +9,11 @@ import {
   RUBRIC_ID_FIELD,
 } from './authFields'
 import type { AuthField } from './authFields'
-import TitleBar from './TitleBar'
+import Page from './Page'
+import PageHeader from './PageHeader'
 
 interface RegisterLoginPageProps {
-  title: string
-  // Defaults to the journal editor's register form.
+  roleLabel: string
   registerFields?: AuthField[]
   onRegister?: (values: Record<string, string>) => Promise<void>
   onLogin?: (values: Record<string, string>) => Promise<void>
@@ -27,12 +27,11 @@ const JOURNAL_REGISTER_FIELDS = [
 ]
 
 export default function RegisterLoginPage({
-  title,
+  roleLabel,
   registerFields = JOURNAL_REGISTER_FIELDS,
   onRegister,
   onLogin,
 }: RegisterLoginPageProps) {
-  const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [loginBusy, setLoginBusy] = useState(false)
@@ -58,44 +57,44 @@ export default function RegisterLoginPage({
     try {
       await onLogin(values)
     } catch (err) {
-      setLoginError(
-        err instanceof ApiError ? err.message : 'Could not log in.',
-      )
+      setLoginError(err instanceof ApiError ? err.message : 'Could not log in.')
     } finally {
       setLoginBusy(false)
     }
   }
 
   return (
-    <div className="page">
-      <TitleBar
-        title={title}
-        left={
-          <button type="button" onClick={() => navigate('/')}>
-            Back to Home
-          </button>
-        }
+    <Page width="narrow">
+      <PageHeader
+        back={{ label: 'Back to Home', to: '/' }}
+        title={`Sign in as ${roleLabel}`}
       />
-      <div className="authspace">
-        <div className="auth">
-          <AuthCard
-            heading="Register"
-            fields={registerFields}
-            submitLabel="Authenticate"
-            onSubmit={onRegister ? handleRegister : undefined}
-            error={error}
-            busy={busy}
-          />
-          <AuthCard
-            heading="Login"
-            fields={[EMAIL_FIELD, PASSWORD_FIELD]}
-            submitLabel="Authenticate"
-            onSubmit={onLogin ? handleLogin : undefined}
-            error={loginError}
-            busy={loginBusy}
-          />
-        </div>
-      </div>
-    </div>
+      <Paper withBorder p="lg">
+        <Tabs defaultValue="login" keepMounted={false}>
+          <Tabs.List grow mb="md">
+            <Tabs.Tab value="login">Sign in</Tabs.Tab>
+            <Tabs.Tab value="register">Create account</Tabs.Tab>
+          </Tabs.List>
+          <Tabs.Panel value="login">
+            <AuthCard
+              fields={[EMAIL_FIELD, PASSWORD_FIELD]}
+              submitLabel="Sign in"
+              onSubmit={onLogin ? handleLogin : undefined}
+              error={loginError}
+              busy={loginBusy}
+            />
+          </Tabs.Panel>
+          <Tabs.Panel value="register">
+            <AuthCard
+              fields={registerFields}
+              submitLabel="Create account"
+              onSubmit={onRegister ? handleRegister : undefined}
+              error={error}
+              busy={busy}
+            />
+          </Tabs.Panel>
+        </Tabs>
+      </Paper>
+    </Page>
   )
 }
