@@ -19,8 +19,11 @@ export class HttpError extends Error {
   }
 }
 
+
 export const invalidInput = (message: string) =>
   new HttpError(400, 'INVALID_INPUT', message)
+export const badRequest = (message: string) =>
+  new HttpError(400, "Bad Request", message)
 export const unauthorized = (message = 'Missing or expired token.') =>
   new HttpError(401, 'UNAUTHORIZED', message)
 export const forbidden = (message = 'You do not have access to this resource.') =>

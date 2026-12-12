@@ -458,14 +458,9 @@ export default function EditorDashboardPage() {
         danger
         onClose={close}
         onConfirm={async ( ) => {
-          try {
             await deleteIssue(selectedIssue.issueId)
             close()
             reload()
-          } catch (e) {
-
-
-          }
         }}
       >
         Delete issue {issueLabel}?
