@@ -5,7 +5,7 @@ import { conflict, handle, notFound, parseBody } from '../../shared/http.ts'
 const Body = z.object({
   issueId: z.string().startsWith('is_'),
   title: z.string().trim().min(1),
-  doi: z.url("Invalid URL format")
+  doi: z.url("Invalid DOI URL format")
 })
 
 export interface AddPaperResponse {
