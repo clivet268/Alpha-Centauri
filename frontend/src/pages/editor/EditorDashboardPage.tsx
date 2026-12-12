@@ -29,6 +29,7 @@ import { ApiError } from '../../services/api'
 import {
   getDashboard,
   toRubricQuestions,
+  withdrawJournal,
   type Dashboard,
   type DashboardAssignment,
   type DashboardIssue,
@@ -57,6 +58,7 @@ type Popup =
   | 'assign'
   | 'unassign'
   | 'url'
+  | 'withdrawJournal'
   | null
 
 // Outcome of the latest finished request.
@@ -82,7 +84,11 @@ export default function EditorDashboardPage() {
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>()
   //const [isDeleting, setIsDeleting] = useState(false)
   const [popup, setPopup] = useState<Popup>(null)
-  const close = () => setPopup(null)
+  const [popupError, setPopupError] = useState<string>()
+  const close = () => {
+    setPopup(null)
+    setPopupError(undefined)
+  }
 
   const data = result?.data
   const error = result?.error
@@ -180,7 +186,9 @@ export default function EditorDashboardPage() {
             <Button variant="default" onClick={reload}>
               Refresh
             </Button>
-            <Button color="red">Unregister Journal</Button>
+            <Button color="red" onClick={() => setPopup('withdrawJournal')}>
+              Unregister Journal
+            </Button>
             <LogoutButton role="editor" />
           </>
         }
@@ -536,6 +544,30 @@ export default function EditorDashboardPage() {
         {selectedAssignment
           ? `Unassign ${selectedAssignment.reviewerEmail} from paper ${paperLabel}?`
           : 'No reviewer selected.'}
+      </ConfirmModal>
+      <ConfirmModal
+        open={popup === 'withdrawJournal'}
+        title="Unregister Journal"
+        confirmLabel="Unregister"
+        danger
+        error={popupError}
+        onClose={close}
+        onConfirm={async () => {
+          try {
+            await withdrawJournal(journalId)
+            clearStoredJournalId()
+            navigate('/editor/login', { replace: true })
+          } catch (e) {
+            setPopupError(
+              e instanceof ApiError
+                ? e.message
+                : 'Could not unregister the journal.',
+            )
+          }
+        }}
+      >
+        Unregister “{journal.name}”? Reviewers lose access to their links and you
+        will be signed out. This cannot be undone.
       </ConfirmModal>
       <RubricUrlModal
         open={popup === 'url'}

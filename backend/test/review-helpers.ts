@@ -116,7 +116,16 @@ export async function seedReview({
     assignmentId,
   })
 
-  return { reviewToken, pin: REVIEW_PIN, assignmentId, paperId: papers[0].paper_id, rubricId, questionIds, deadline: assignments[0].deadline }
+  return {
+    reviewToken,
+    pin: REVIEW_PIN,
+    assignmentId,
+    paperId: papers[0].paper_id,
+    journalId: journals[0].journal_id,
+    rubricId,
+    questionIds,
+    deadline: assignments[0].deadline,
+  }
 }
 
 /** Deletes every chain seedReview() created, children first (answers and questions cascade). */

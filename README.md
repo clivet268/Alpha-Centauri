@@ -44,8 +44,8 @@ Alpha Centauri group project for WPI 509 Design of Software Systems
 | 22 | Withdraw Paper | AJ | ✅ Done |
 | 23 | Generate RubricURL | Lucky | ✅ Done |
 | 24 | Read Review | Lucky | ✅ Done |
-| 25 | Withdraw Journal | Clive |  |
-| 26 | Complete Review | Clive |  |
+| 25 | Withdraw Journal | Clive | ✅ Done |
+| 26 | Complete Review | Clive | ✅ Done |
 
 
 ### Demo Videos

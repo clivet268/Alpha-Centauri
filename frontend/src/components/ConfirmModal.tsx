@@ -1,5 +1,5 @@
-import { Button, Group, Text } from '@mantine/core'
-import { type ReactNode, useEffect, useState } from 'react'
+import { Alert, Button, Group, Text } from '@mantine/core'
+import { useEffect, useState, type ReactNode } from 'react'
 import Modal from './Modal'
 
 interface ConfirmModalProps {
@@ -8,6 +8,8 @@ interface ConfirmModalProps {
   confirmLabel: string
   danger?: boolean
   busy?: boolean
+  /** Shown under the message, e.g. a 409 from the API. The caller keeps the modal open. */
+  error?: string
   onClose: () => void
   onConfirm?: () => void | Promise<void>
   children: ReactNode
@@ -19,11 +21,12 @@ export default function ConfirmModal({
   confirmLabel,
   danger,
   busy,
+  error,
   onClose,
   onConfirm,
   children,
 }: ConfirmModalProps) {
-  const [error, setError] = useState<string | null>(null)
+  const [newError, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
@@ -58,13 +61,11 @@ export default function ConfirmModal({
   return (
     <Modal open={open} title={title} onClose={onClose}>
       <Text>{children}</Text>
-
       {error && (
-        <Text size="sm" mt="sm">
+        <Alert color="red" role="alert" mt="sm">
           {error}
-        </Text>
+        </Alert>
       )}
-
       <Group justify="flex-end" mt="md">
         <Button variant="default" onClick={onClose}>
           Cancel
