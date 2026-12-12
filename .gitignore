@@ -27,3 +27,10 @@ cdk.out
 *.sw?
 
 demo/
+apply_patch.py
+setup-manual.sh
+btest.sh
+testout.txt
+patchlog.json
+patchlog.txt
+ole/
