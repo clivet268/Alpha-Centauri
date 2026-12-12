@@ -51,11 +51,19 @@ export const accessReview = (creds: ReviewCredentials) =>
 export const saveAnswer = (creds: ReviewCredentials, answer: ReviewAnswer) =>
   api.post<{ savedAt: string }>('/review/answer', { ...creds, ...answer })
 
-// TODO(complete-review): POST /review/complete { reviewToken, pin } ->
-//   200 { completedAt, totalScore, quality, report }
-//   409 INCOMPLETE_ANSWERS (details: [{ field: questionId, reason: 'UNANSWERED' }]) | REVIEW_COMPLETED
-export const completeReview = (_creds: ReviewCredentials): Promise<never> =>
-  Promise.reject(new Error('Complete Review is not implemented yet.'))
+export interface CompleteReviewResponse {
+  completedAt: string
+  totalScore: number
+  quality: QualityClass
+  report: string
+}
+
+/**
+ * Completes the review. 409 INCOMPLETE_ANSWERS carries details: [{ field: questionId, reason: 'UNANSWERED' }];
+ * 409 REVIEW_COMPLETED means it was already completed.
+ */
+export const completeReview = (creds: ReviewCredentials) =>
+  api.post<CompleteReviewResponse>('/review/complete', creds)
 
 /** Pulls the 12-character review token out of a pasted RubricURL (or a bare token). */
 export function parseReviewToken(input: string): string | null {
