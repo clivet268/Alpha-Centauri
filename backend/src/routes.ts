@@ -10,6 +10,8 @@ export const routes = {
   'GET /journal/dashboard': 'journal/dashboard',
   'POST /journal/register': 'journal/register',
   'POST /journal/login': 'journal/login',
+  'POST /review/access': 'reviwer/access',
+  'POST /review/answer': 'reviwer/answer',
 } as const
 
 export type RouteKey = keyof typeof routes
